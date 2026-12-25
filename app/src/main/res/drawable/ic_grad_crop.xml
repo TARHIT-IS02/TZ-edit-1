@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer crop frame matching ic_crop_tool.xml -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M6,2v14a2,2 0,0 0,2 2h14M18,22V8a2,2 0,0 0,-2 -2H2"
+        android:strokeWidth="1.85"
+        android:strokeColor="#17171A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Gradient fade bands inside the crop frame -->
+    <path
+        android:fillColor="#17171A"
+        android:fillAlpha="0.92"
+        android:pathData="M8.8,8.3h6.4a0.4,0.4 0,0 1,0.4 0.4v1.1H8.4V8.7a0.4,0.4 0,0 1,0.4 -0.4z" />
+    <path
+        android:fillColor="#17171A"
+        android:fillAlpha="0.62"
+        android:pathData="M8.4,10.5h7.2v1.5H8.4z" />
+    <path
+        android:fillColor="#17171A"
+        android:fillAlpha="0.36"
+        android:pathData="M8.4,12.7h7.2v1.5H8.4z" />
+    <path
+        android:fillColor="#17171A"
+        android:fillAlpha="0.16"
+        android:pathData="M8.4,14.9h7.2v0.7a0.4,0.4 0,0 1,-0.4 0.4H8.8a0.4,0.4 0,0 1,-0.4 -0.4z" />
+</vector>
