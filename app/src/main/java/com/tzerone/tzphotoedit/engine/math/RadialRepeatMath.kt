@@ -20,6 +20,8 @@ import kotlin.math.sin
  * instance iteration for 120 FPS rendering and interactive on-canvas dragging.
  */
 object RadialRepeatMath {
+    const val INSTANCES_OFFSET_BASE = 32f
+
 
     enum class RadialWidgetHit {
         NONE,
@@ -92,34 +94,20 @@ object RadialRepeatMath {
         cfg: RadialRepeatConfig,
         extraPadPx: Float = 0f
     ): LayerTransformMath.LocalBoxBounds {
+        // Stable symmetric circular envelope: zero bounding-box jitter/wobble when
+        // changing instance count, sweep angle, or dragging handles on canvas.
         val hw = layer.width * 0.5f + extraPadPx
         val hh = layer.height * 0.5f + extraPadPx
-        var minX = Float.MAX_VALUE
-        var minY = Float.MAX_VALUE
-        var maxX = -Float.MAX_VALUE
-        var maxY = -Float.MAX_VALUE
-        val degToRad = PI / 180.0
-        forEachInstance(cfg) { _, ox, oy, itemRotDeg ->
-            val rad = itemRotDeg * degToRad
-            val c = abs(cos(rad)).toFloat()
-            val s = abs(sin(rad)).toFloat()
-            val ex = hw * c + hh * s
-            val ey = hw * s + hh * c
-            minX = min(minX, ox - ex)
-            minY = min(minY, oy - ey)
-            maxX = max(maxX, ox + ex)
-            maxY = max(maxY, oy + ey)
-        }
-        // Always ensure orbit circle itself stays comfortably inside the box
-        val r = cfg.normalizedRadius()
-        minX = min(minX, cfg.centerOffsetX - r)
-        minY = min(minY, cfg.centerOffsetY - r)
-        maxX = max(maxX, cfg.centerOffsetX + r)
-        maxY = max(maxY, cfg.centerOffsetY + r)
-        if (minX > maxX || minY > maxY) {
-            return LayerTransformMath.LocalBoxBounds(-hw, -hh, hw, hh)
-        }
-        return LayerTransformMath.LocalBoxBounds(minX, minY, maxX, maxY)
+        val itemReach = if (cfg.rotateItems) max(hw, hh) else hypot(hw, hh)
+        val extent = cfg.normalizedRadius() + itemReach
+        val cx = cfg.centerOffsetX
+        val cy = cfg.centerOffsetY
+        return LayerTransformMath.LocalBoxBounds(
+            left = cx - extent,
+            top = cy - extent,
+            right = cx + extent,
+            bottom = cy + extent
+        )
     }
 
     /**
@@ -196,11 +184,11 @@ object RadialRepeatMath {
         val ly = dx * sinR + dy * cosR
 
         val wp = computeWidgetPositions(cfg, box)
-        val hitR = max(28f * invScale, 20f)
-        val instXOffset = wp.instancesX + 18f * invScale
+        val hitR = max(34f * invScale, 24f)
+        val instXOffset = wp.instancesX + INSTANCES_OFFSET_BASE * invScale
 
         // Priority 1: Instances handle (right side circle pill)
-        if (hypot(lx - instXOffset, ly - wp.instancesY) <= hitR * 1.15f) {
+        if (hypot(lx - instXOffset, ly - wp.instancesY) <= hitR * 1.25f) {
             return RadialWidgetHit.INSTANCES
         }
 

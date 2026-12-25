@@ -1,3 +1,11 @@
+## Round 37 — Radial Repeat Stability, Handle Spacing, Badge Removal & HUD Pill Symmetry — 2026-12-25 22:42:45 +06:00
+- **Zero-Jitter Bounding Box (`RadialRepeatMath.kt`):** Replaced per-instance rotated AABB union with a mathematically constant symmetric circular envelope (`radius + max(hw, hh)` when rotated radially, `radius + hypot(hw, hh)` otherwise), completely eliminating bounding-box shaking/wobbling when adjusting instance count, sweep angle, or dragging handles.
+- **First-Drag Handle Spacing & Responsiveness (`RadialRepeatMath.kt`, `SelectionAndHandleOverlays.kt`, `StageSelectTouchMove.kt`):**
+  - Pushed the right-side Instances (`↕`) circle handle outward from `18f * invScale` to `INSTANCES_OFFSET_BASE = 32f * invScale` with a wider hit target (`34f * invScale`, `1.25x` on Instances) so it can be grabbed cleanly on the first tap without conflicting with the right resize pill.
+  - Updated `RADIAL_WIDGET` drag in `StageSelectTouchMove.kt` to read the live current layer from `project.layers` every frame so size/radius/instance drags respond instantly from the very first pixel.
+- **Removed Extra Floating Text Badges (`SelectionAndHandleOverlays.kt`):** Completely removed the `Instances: N`, `R: X px`, and `A: Y.Z°` floating text pills next to the radial repeat handles for a clean, distraction-free Illustrator canvas.
+- **Symmetrical 42dp Floating HUD Pills (`activity_main.xml`):** Unified `zoomControlPill` height from `40dp` → `42dp` (and `btnZoomOut`/`btnZoomIn` from `34dp` → `36dp`), and made `btnLayers` a crisp `42dp × 42dp` square — matching `historyHudPill` (Undo/Redo, `42dp`) and `canvasToolsHudPill` (Grid/Hand, `42dp`) symmetrically.
+
 ## Round 36 — GitHub Actions Build Error Fixes — 2026-12-25 22:19:00 +06:00
 - **Fixed all 5 Kotlin compilation errors reported in `job-logs.txt` (`:app:compileDebugKotlin`):**
   1. `RotateCopyTool.kt:176`: Replaced unresolved `addToggleRow(...)` call with a native `LinearLayout` + `androidx.appcompat.widget.SwitchCompat` toggle row for `"Rotate copies radially"`.

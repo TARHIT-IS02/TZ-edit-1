@@ -47,7 +47,8 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
         }
     }
     if (dragMode == DragMode.RADIAL_WIDGET && activeRadialWidget != RadialWidgetHit.NONE) {
-        val baseLayer = radialWidgetOrigLayer ?: return true
+        val origLayer = radialWidgetOrigLayer ?: return true
+        val baseLayer = project.layers.firstOrNull { it.id == origLayer.id } ?: origLayer
         val curCfg = baseLayer.radialRepeatConfig()
         if (!curCfg.isActive()) return true
         if (!dragSnapshotSent) {

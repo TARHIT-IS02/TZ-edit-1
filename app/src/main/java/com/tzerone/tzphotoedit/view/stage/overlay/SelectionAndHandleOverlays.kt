@@ -282,7 +282,7 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
         }
 
         // 1. Instances widget (right side circle with crisp up/down double arrows — matching Illustrator 00:13)
-        val ix = wp.instancesX + 18f * invScale
+        val ix = wp.instancesX + RadialRepeatMath.INSTANCES_OFFSET_BASE * invScale
         val iy = wp.instancesY
         val ir = 13f * invScale * if (activeRadialWidget == RadialWidgetHit.INSTANCES) 1.15f else 1f
         canvas.drawCircle(ix, iy, ir, if (activeRadialWidget == RadialWidgetHit.INSTANCES) wActiveFill else wFill)
@@ -317,41 +317,6 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
         drawWedge(wp.sweepStartX - wedgeOff, wp.sweepStartY, activeRadialWidget == RadialWidgetHit.SWEEP_START)
         drawWedge(wp.sweepEndX + wedgeOff, wp.sweepEndY, activeRadialWidget == RadialWidgetHit.SWEEP_END)
 
-        // Live floating tooltip badge when dragging any radial widget
-        if (activeRadialWidget != RadialWidgetHit.NONE) {
-            val badgeText = when (activeRadialWidget) {
-                RadialWidgetHit.INSTANCES -> "Instances: ${radCfg.normalizedInstances()}"
-                RadialWidgetHit.RADIUS -> "R: ${radCfg.normalizedRadius().roundToInt()} px"
-                RadialWidgetHit.SWEEP_START, RadialWidgetHit.SWEEP_END ->
-                    "R: ${radCfg.normalizedRadius().roundToInt()} px  A: ${String.format(java.util.Locale.US, "%.1f", radCfg.normalizedSweepDeg())}°"
-                else -> ""
-            }
-            val bx = when (activeRadialWidget) {
-                RadialWidgetHit.INSTANCES -> ix + 24f * invScale
-                RadialWidgetHit.RADIUS -> wp.radiusX
-                else -> (wp.sweepStartX + wp.sweepEndX) * 0.5f
-            }
-            val by = when (activeRadialWidget) {
-                RadialWidgetHit.INSTANCES -> iy
-                RadialWidgetHit.RADIUS -> wp.radiusY - 26f * invScale
-                else -> max(wp.sweepStartY, wp.sweepEndY) + 28f * invScale
-            }
-            val txtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.WHITE
-                textSize = 12f * invScale
-                isFakeBoldText = true
-                textAlign = if (activeRadialWidget == RadialWidgetHit.INSTANCES) Paint.Align.LEFT else Paint.Align.CENTER
-            }
-            val tw = txtPaint.measureText(badgeText)
-            val padH = 9f * invScale
-            val padV = 6f * invScale
-            val pillL = if (activeRadialWidget == RadialWidgetHit.INSTANCES) bx - padH else bx - tw * 0.5f - padH
-            val pillR = if (activeRadialWidget == RadialWidgetHit.INSTANCES) bx + tw + padH else bx + tw * 0.5f + padH
-            val pillRect = RectF(pillL, by - 10f * invScale - padV, pillR, by + 6f * invScale + padV)
-            val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 26, 28, 34) }
-            canvas.drawRoundRect(pillRect, 6f * invScale, 6f * invScale, pillBg)
-            canvas.drawText(badgeText, bx, by + 2f * invScale, txtPaint)
-        }
     }
 
     canvas.restore()

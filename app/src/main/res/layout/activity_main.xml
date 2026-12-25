@@ -463,7 +463,7 @@
         <LinearLayout
             android:id="@+id/zoomControlPill"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="42dp"
             android:layout_gravity="top|left"
             android:layout_marginLeft="12dp"
             android:layout_marginTop="12dp"
@@ -475,8 +475,8 @@
 
             <ImageButton
                 android:id="@+id/btnZoomOut"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Zoom Out"
                 android:padding="7dp"
@@ -501,8 +501,8 @@
 
             <ImageButton
                 android:id="@+id/btnZoomIn"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Zoom In"
                 android:padding="7dp"
@@ -514,7 +514,7 @@
         <!-- Floating Top-Right HUD: Layers Toggle -->
         <ImageButton
             android:id="@+id/btnLayers"
-            android:layout_width="44dp"
+            android:layout_width="42dp"
             android:layout_height="42dp"
             android:layout_gravity="top|right"
             android:layout_marginTop="12dp"
