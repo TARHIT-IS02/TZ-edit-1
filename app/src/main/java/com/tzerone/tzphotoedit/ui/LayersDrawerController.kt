@@ -535,8 +535,7 @@ class LayersDrawerController(
                     val gMap = proj.groupMap()
                     val selLayer = proj.layers.firstOrNull { it.id == selId }
                     if (selLayer == null ||
-                        proj.isLayerEffectivelyHidden(selLayer, gMap) ||
-                        proj.isLayerEffectivelyLocked(selLayer, gMap)
+                        proj.isLayerEffectivelyHidden(selLayer, gMap)
                     ) {
                         onSelectLayer(null)
                     }

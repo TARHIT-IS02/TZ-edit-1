@@ -318,6 +318,12 @@ internal fun ToolPanelHost.populateVectorBooleanAndArtboardTool(
         }
 
         "shape_builder" -> {
+            val sbTargets = getTargetLayers().filter { VectorBooleanEngine.isBooleanSupported(it) }
+            if (sbTargets.size < 2) {
+                Toast.makeText(context, "Select 2 or more shapes to use Shape Builder", Toast.LENGTH_SHORT).show()
+                cancelCurrentTool()
+                return true
+            }
             val targets = resolveVectorTargets(proj, sel, getSelectedLayerIds())
             if (canvasStage.getShapeBuilderSession() == null) {
                 if (targets.isEmpty() || !canvasStage.initShapeBuilder(targets)) {

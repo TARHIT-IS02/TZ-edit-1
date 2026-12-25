@@ -641,12 +641,12 @@ class BottomStripController(
                         "shape_boolean" -> if (!isMulti) {
                             addStripAction(R.drawable.ic_boolean_intersect, entry.label, toolKey = "shape_boolean") { maybeHideStyles(); optionExpandController.openTool("shape_boolean", "Pathfinder") }
                         }
-                        "shape_builder" -> if (!isMulti) {
+                        "shape_builder" -> if (isMulti) {
                             addStripAction(R.drawable.ic_shape_builder, entry.label, toolKey = "shape_builder") { maybeHideStyles(); optionExpandController.openTool("shape_builder", "Shape Builder") }
                         }
                         "text_align" -> addStripAction(R.drawable.ic_align, entry.label, toolKey = "text_align") { maybeHideStyles(); optionExpandController.openTool("text_align", "Align") }
                         "text_spacing" -> addStripAction(R.drawable.ic_spacing, entry.label, toolKey = "text_spacing") { maybeHideStyles(); optionExpandController.openTool("text_spacing", "Spacing") }
-                        "text_padding" -> addStripAction(R.drawable.ic_padding, entry.label, toolKey = "text_padding") { maybeHideStyles(); optionExpandController.openTool("text_padding", "Padding") }
+                        "text_padding" -> addStripAction(R.drawable.ic_padding_directional, entry.label, toolKey = "text_padding") { maybeHideStyles(); optionExpandController.openTool("text_padding", "Padding") }
                         "text_font" -> addStripAction(R.drawable.ic_font, entry.label) {
                             maybeHideStyles()
                             val cur = textTargets.firstOrNull() ?: return@addStripAction
@@ -734,7 +734,7 @@ class BottomStripController(
                             "rel_position" -> addStripAction(R.drawable.ic_rel_position, entry.label, toolKey = "rel_position") { optionExpandController.openTool("rel_position", "Relative Position") }
                             "rel_size" -> addStripAction(R.drawable.ic_rel_size, entry.label, toolKey = "rel_size") { optionExpandController.openTool("rel_size", "Relative Size") }
                             "fit_size" -> addStripAction(R.drawable.ic_fit_screen, entry.label) { callbacks.fitSelectedLayerToArtboard() }
-                            "layer_padding" -> if (anyImg) addStripAction(R.drawable.ic_padding, entry.label, toolKey = "layer_padding") { optionExpandController.openTool("layer_padding", "Padding") }
+                            "layer_padding" -> if (anyImg) addStripAction(R.drawable.ic_padding_directional, entry.label, toolKey = "layer_padding") { optionExpandController.openTool("layer_padding", "Padding") }
                             "layer_radius" -> if (anyImg) addStripAction(R.drawable.ic_radius, entry.label, toolKey = "layer_radius") { optionExpandController.openTool("layer_radius", "Corner Radius") }
                             "opacity" -> addStripAction(R.drawable.ic_opacity, entry.label, toolKey = "opacity") { optionExpandController.openTool("opacity", "Opacity") }
                             "img_blur" -> if (anyImg) addStripAction(R.drawable.ic_blur, entry.label, toolKey = "img_blur") { optionExpandController.openTool("img_blur", "Blur") }
@@ -770,7 +770,7 @@ class BottomStripController(
                             "3d_rotate" -> addStripAction(R.drawable.ic_3d_rotate, entry.label, toolKey = "3d_rotate") { optionExpandController.openTool("3d_rotate", "3D Rotate") }
                             "img_3d" -> if (anyImg) addStripAction(R.drawable.ic_3d, entry.label, toolKey = "img_3d") { optionExpandController.openTool("img_3d", "Image to 3D") }
                             "img_3d_shadow" -> if (anyImg) addStripAction(R.drawable.ic_3d_shadow, entry.label, toolKey = "img_3d_shadow") { optionExpandController.openTool("img_3d_shadow", "3D Shadow") }
-                            "rotate_copy" -> if (!isMulti) addStripAction(R.drawable.ic_rotate_copy, entry.label, toolKey = "rotate_copy") { optionExpandController.openTool("rotate_copy", "Rotate Copy") }
+                            "rotate_copy" -> addStripAction(R.drawable.ic_rotate_copy, entry.label, toolKey = "rotate_copy") { optionExpandController.openTool("rotate_copy", "Rotate Copy") }
                         }
                     }
                     if (!isSingleImg && !isMulti && sel is DrawingLayer) {
@@ -821,7 +821,7 @@ class BottomStripController(
                                     optionExpandController.openTool("vector_path", "Offset Path")
                                 }
                             }
-                            "rotate_copy" -> if (anyShape || !isMulti) addStripAction(R.drawable.ic_rotate_copy, entry.label, toolKey = "rotate_copy") {
+                            "rotate_copy" -> addStripAction(R.drawable.ic_rotate_copy, entry.label, toolKey = "rotate_copy") {
                                 optionExpandController.openTool("rotate_copy", "Rotate Copy")
                             }
                             "copy" -> {
@@ -840,14 +840,14 @@ class BottomStripController(
                             "rel_position" -> addStripAction(R.drawable.ic_rel_position, entry.label, toolKey = "rel_position") { optionExpandController.openTool("rel_position", "Relative Position") }
                             "rel_size" -> addStripAction(R.drawable.ic_rel_size, entry.label, toolKey = "rel_size") { optionExpandController.openTool("rel_size", "Relative Size") }
                             "fit_size" -> addStripAction(R.drawable.ic_fit_screen, entry.label) { callbacks.fitSelectedLayerToArtboard() }
-                            "layer_padding" -> if (anyShape) addStripAction(R.drawable.ic_padding, entry.label, toolKey = "layer_padding") { optionExpandController.openTool("layer_padding", "Padding") }
+                            "layer_padding" -> if (anyShape) addStripAction(R.drawable.ic_padding_directional, entry.label, toolKey = "layer_padding") { optionExpandController.openTool("layer_padding", "Padding") }
                             "layer_radius" -> if (anyShape) {
                                 addStripAction(R.drawable.ic_radius, entry.label, toolKey = "layer_radius") { optionExpandController.openTool("layer_radius", "Corner Radius") }
                             }
                             "shape_boolean" -> if (!isMulti && sel != null && VectorBooleanEngine.isBooleanSupported(sel)) {
                                 addStripAction(R.drawable.ic_boolean_intersect, entry.label, toolKey = "shape_boolean") { optionExpandController.openTool("shape_boolean", "Pathfinder") }
                             }
-                            "shape_builder" -> if (!isMulti && sel != null && VectorBooleanEngine.isBooleanSupported(sel)) {
+                            "shape_builder" -> if (isMulti && anyShape) {
                                 addStripAction(R.drawable.ic_shape_builder, entry.label, toolKey = "shape_builder") { optionExpandController.openTool("shape_builder", "Shape Builder") }
                             }
                             "shape_shaper" -> addStripAction(R.drawable.ic_shaper, entry.label, toolKey = "shape_shaper") { optionExpandController.openTool("shape_shaper", "Shaper") }

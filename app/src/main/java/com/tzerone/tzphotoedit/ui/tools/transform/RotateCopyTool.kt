@@ -31,13 +31,18 @@ import kotlin.math.sin
  *  - Re-select the layer and reopen Rotate Copy anytime to tweak every parameter.
  */
 internal fun ToolPanelHost.buildRotateCopyToolUi(body: LinearLayout, sel: CanvasLayer?): Boolean {
-    val originLayer = sel ?: getSelectedLayer() ?: return true
-    if (!originLayer.supportsRadialRepeat()) {
+    val allTargets = getTargetLayers().filter { it.supportsRadialRepeat() }
+    val fallbackSingle = (sel ?: getSelectedLayer())?.takeIf { it.supportsRadialRepeat() }
+    val targets = if (allTargets.isNotEmpty()) allTargets else listOfNotNull(fallbackSingle)
+    if (targets.isEmpty()) {
         Toast.makeText(context, "Radial Repeat supports shapes, text, and images", Toast.LENGTH_SHORT).show()
         return true
     }
+    val targetIds = targets.map { it.id }.toSet()
+    val originLayer = targets.first()
 
-    val existingCfg = originLayer.radialRepeatConfig()
+    val existingCfg = targets.firstOrNull { it.radialRepeatConfig().enabled }?.radialRepeatConfig()
+        ?: originLayer.radialRepeatConfig()
     var cfg = if (existingCfg.enabled) {
         existingCfg
     } else {
@@ -46,8 +51,16 @@ internal fun ToolPanelHost.buildRotateCopyToolUi(body: LinearLayout, sel: Canvas
 
     fun applyCfg(next: RadialRepeatConfig) {
         cfg = next
-        val cur = getSelectedLayer() ?: originLayer
-        updateSelectedLayerLive(cur.withRadialRepeat(next))
+        if (targetIds.size <= 1) {
+            val cur = getSelectedLayer() ?: originLayer
+            updateSelectedLayerLive(cur.withRadialRepeat(next))
+        } else {
+            val proj = getProject()
+            val updatedLayers = proj.layers.map { l ->
+                if (l.id in targetIds && l.supportsRadialRepeat()) l.withRadialRepeat(next) else l
+            }
+            updateProjectLive(proj.copy(layers = updatedLayers))
+        }
     }
 
     // Auto-enable live Radial Repeat immediately when opening on a fresh layer

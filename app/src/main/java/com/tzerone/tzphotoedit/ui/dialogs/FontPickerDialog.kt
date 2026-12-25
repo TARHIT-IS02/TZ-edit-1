@@ -215,7 +215,7 @@ internal object FontPickerDialog {
             gravity = Gravity.CENTER
             setTextColor(accentTeal)
             if (selectableBgAttr != 0) setBackgroundResource(selectableBgAttr)
-            setPadding(dp(8), dp(8), dp(14), dp(8))
+            setPadding(dp(14), dp(8), dp(8), dp(8))
         }
         val footerSpacer = View(context).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
@@ -227,11 +227,11 @@ internal object FontPickerDialog {
             gravity = Gravity.CENTER
             setTextColor(accentTeal)
             if (selectableBgAttr != 0) setBackgroundResource(selectableBgAttr)
-            setPadding(dp(14), dp(8), dp(8), dp(8))
+            setPadding(dp(8), dp(8), dp(14), dp(8))
         }
-        footerRow.addView(btnImportFonts)
-        footerRow.addView(footerSpacer)
         footerRow.addView(btnCancel)
+        footerRow.addView(footerSpacer)
+        footerRow.addView(btnImportFonts)
         contentCol.addView(footerRow)
 
         if (dark) {

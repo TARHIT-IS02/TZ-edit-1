@@ -127,8 +127,8 @@ internal fun ToolPanelHost.buildPaddingToolUi(body: LinearLayout, sel: CanvasLay
         val presetValues = listOf(0, 8, 16, 24, 40, 64)
         val presetBtns = ArrayList<TextView>(presetValues.size)
 
-        lateinit var btnLockedMode: LinearLayout
-        lateinit var btnUnlockedMode: LinearLayout
+        lateinit var btnLockedMode: TextView
+        lateinit var btnUnlockedMode: TextView
 
         fun refreshPresetChips() {
             val curPad = readPad(getTargetLayers().firstOrNull() ?: getSelectedLayer() ?: target)
@@ -154,9 +154,19 @@ internal fun ToolPanelHost.buildPaddingToolUi(body: LinearLayout, sel: CanvasLay
             }
         }
 
+        fun styleModeBtn(btn: TextView, active: Boolean) {
+            btn.background = GradientDrawable().apply {
+                setColor(if (active) ThemeManager.accentSoftBg(d) else ThemeManager.cardElevatedBg(d))
+                cornerRadius = dp(10).toFloat()
+                setStroke(dp(1.2f.toInt().coerceAtLeast(1)), if (active) lockAccentBlue else ThemeManager.borderColor(d))
+            }
+            btn.setTextColor(if (active) (if (d) Color.WHITE else lockAccentBlue) else ThemeManager.textPrimary(d))
+            btn.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        }
+
         fun refreshLockVisual() {
-            styleProBoxyCard(btnLockedMode, isLocked)
-            styleProBoxyCard(btnUnlockedMode, !isLocked)
+            styleModeBtn(btnLockedMode, isLocked)
+            styleModeBtn(btnUnlockedMode, !isLocked)
             refreshPresetChips()
         }
 
@@ -194,40 +204,36 @@ internal fun ToolPanelHost.buildPaddingToolUi(body: LinearLayout, sel: CanvasLay
             refreshPanelScroll(left)
         }
 
-        btnLockedMode = createProBoxyCard(
-            iconRes = R.drawable.ic_padding_all,
-            label = "All Sides",
-            active = isLocked,
-            widthDp = 0,
-            heightDp = 64
-        ) {
-            if (!isLocked) {
-                isLocked = true
-                val curPad = readPad(getTargetLayers().firstOrNull() ?: getSelectedLayer() ?: target)
-                val uni = maxOf(curPad.top, curPad.bottom, curPad.left, curPad.right)
-                applyPad { it.copy(locked = true, top = uni, bottom = uni, left = uni, right = uni) }
-                refreshLockVisual()
-                rebuildSliders()
+        btnLockedMode = TextView(context).apply {
+            text = "All Sides"
+            textSize = 12.5f
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginEnd = dp(6) }
+            setOnClickListener {
+                if (!isLocked) {
+                    isLocked = true
+                    val curPad = readPad(getTargetLayers().firstOrNull() ?: getSelectedLayer() ?: target)
+                    val uni = maxOf(curPad.top, curPad.bottom, curPad.left, curPad.right)
+                    applyPad { it.copy(locked = true, top = uni, bottom = uni, left = uni, right = uni) }
+                    refreshLockVisual()
+                    rebuildSliders()
+                }
             }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(6) }
         }
 
-        btnUnlockedMode = createProBoxyCard(
-            iconRes = R.drawable.ic_padding_directional,
-            label = "Directional",
-            active = !isLocked,
-            widthDp = 0,
-            heightDp = 64
-        ) {
-            if (isLocked) {
-                isLocked = false
-                applyPad { it.copy(locked = false) }
-                refreshLockVisual()
-                rebuildSliders()
+        btnUnlockedMode = TextView(context).apply {
+            text = "Directional"
+            textSize = 12.5f
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(6) }
+            setOnClickListener {
+                if (isLocked) {
+                    isLocked = false
+                    applyPad { it.copy(locked = false) }
+                    refreshLockVisual()
+                    rebuildSliders()
+                }
             }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginStart = dp(6) }
         }
 
         modeRow.addView(btnLockedMode)
@@ -257,9 +263,9 @@ internal fun ToolPanelHost.buildPaddingToolUi(body: LinearLayout, sel: CanvasLay
             presetBtns.add(chip)
             presetRow.addView(chip)
         }
+        content.addView(modeRow)
         content.addView(slidersContainer)
         content.addView(presetRow)
-        content.addView(modeRow)
 
         refreshLockVisual()
         rebuildSliders()

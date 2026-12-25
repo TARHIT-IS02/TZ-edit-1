@@ -1,3 +1,25 @@
+## Round 41 — Keep Locked Layer Bounding Box Visible When Closing Layers Panel — 2026-12-25 23:42:35 +06:00
+- **`LayersDrawerController.kt` (`closeDrawer`):** Removed `proj.isLayerEffectivelyLocked(selLayer, gMap)` from the deselection guard so closing the Layers panel preserves the selected locked layer and keeps its bounding box visible on the artboard (hidden or deleted layers are still deselected, and direct canvas taps still cannot move/edit locked layers).
+
+## Round 40 — Font Popup Button Order, Shape Builder Single-Shape Block & Manual Color/Eyedropper Toggle — 2026-12-25 23:41:00 +06:00
+- **Font Import Popup Button Order (`FontPickerDialog.kt`):** Swapped the footer buttons so **`CANCEL`** is on the **left** and **`IMPORT`** is on the **right**, with mirrored horizontal padding.
+- **Shape Builder Disabled on Single Shape (`BottomStripController.kt`, `VectorBooleanTools.kt`):**
+  - Changed both text and shape strip entries so `shape_builder` is only shown when multi-selecting (`isMulti`).
+  - Added an explicit guard inside `VectorBooleanTools.kt` (`sbTargets.size < 2`) that shows a Toast and cancels the tool if invoked on fewer than 2 vector shapes.
+- **Manual Toggle for Color & Eyedropper, Auto-Enable for Effect Tools (`OptionExpandController.kt`):**
+  - Excluded `text_color`, `shape_color`, `bg_color`, `color_palette`, `eyedropper`, `img_eyedropper_pos`, `shape_eyedropper`, and `bg_eyedropper` from `pendingAutoEnableOnToolOpen` so they stay strictly manual.
+  - All other toggleable tools (Shadow, Stroke, Inner Shadow, 3D, Emboss, Glow, etc.) continue to auto-enable on tap and dynamically show **`"Enabled : "`** / **`"Disabled : "`**.
+
+## Round 39 — Padding Tool Icon & Layout Redesign + Grouped Rotate Copy — 2026-12-25 23:33:45 +06:00
+- **Padding Main Icon (`BottomStripController.kt`):** Replaced all 3 occurrences of `R.drawable.ic_padding` (`text_padding`, image `layer_padding`, shape `layer_padding`) with `R.drawable.ic_padding_directional`.
+- **Padding Sub-Panel Layout (`TextFormattingTools.kt`):**
+  - Converted `"All Sides"` and `"Directional"` buttons from icon+label cards to clean **text-only** `TextView` pills (`40dp` height, active border/accent matching theme).
+  - Reordered the panel top-to-bottom exactly as requested: **Enabled/Disabled toggle** (pinned at top) → **`All Sides` | `Directional` buttons** → **Sliders** → **Presets** (at bottom).
+- **Grouped / Multi-Select Rotate Copy (`RotateCopyTool.kt`, `BottomStripController.kt`):**
+  - Enabled the `rotate_copy` button on grouped/multi-selected layers in `BottomStripController.kt`.
+  - Updated `RotateCopyTool.kt` to collect all supporting layers via `getTargetLayers()` and apply live `RadialRepeatConfig` (instances, radius, sweep, start angle, rotate toggle) across **every** layer in the group/selection instead of only the back layer.
+- Rotation limits were intentionally left unchanged per user confirmation.
+
 ## Round 38 — Rotate Copy 0px Radius & Uniform Resize, Layers Active Color & Auto-Enable Sync — 2026-12-25 23:07:50 +06:00
 - **Rotate Copy Radius Down to `0px` (`EffectConfigs.kt`, `ProjectJsonHelpers.kt`, `RotateCopyTool.kt`, `RadialRepeatMath.kt`, `StageSelectTouchMove.kt`):**
   - Lowered `RadialRepeatConfig.normalizedRadius()`, JSON loader clamp, slider range (`0..600`), and live canvas `RADIUS` drag clamp all the way down to `0f` (with clean snap-to-zero when `dist <= 12f`), allowing copies to converge smoothly to the exact center point.

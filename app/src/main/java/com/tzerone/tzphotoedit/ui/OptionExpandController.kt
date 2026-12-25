@@ -528,8 +528,12 @@ class OptionExpandController(
         if (!sameDrawTool) {
             drawEraserMode = (toolId == "draw_eraser")
         }
+        val isManualToggleTool = normalizedToolId in setOf(
+            "text_color", "shape_color", "bg_color", "color_palette",
+            "eyedropper", "img_eyedropper_pos", "shape_eyedropper", "bg_eyedropper"
+        )
         if (!wasOpen || normalizedToolId != activeToolId) {
-            com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen = true
+            com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen = !isManualToggleTool
         }
         if (!wasOpen) {
             snapshotBeforeEdit = snapshotOverride ?: getProject()
