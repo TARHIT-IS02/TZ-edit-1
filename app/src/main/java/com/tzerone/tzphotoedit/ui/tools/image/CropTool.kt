@@ -169,9 +169,10 @@ internal fun ToolPanelHost.buildCropToolUi(body: LinearLayout, isImageLayer: Boo
             )
         }
         val enabledLabel = TextView(context).apply {
-            text = "Enabled : "
+            text = if (cropFeatureEnabled) "Enabled : " else "Disabled : "
             textSize = 13f
-            setTextColor(ThemeManager.textSecondary(d))
+            typeface = if (cropFeatureEnabled) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            setTextColor(if (cropFeatureEnabled) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
         }
         val cropContentBox = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -194,6 +195,9 @@ internal fun ToolPanelHost.buildCropToolUi(body: LinearLayout, isImageLayer: Boo
             ThemeManager.applySwitchTheme(this, d)
             setOnCheckedChangeListener { _, isChecked ->
                 cropFeatureEnabled = isChecked
+                enabledLabel.text = if (isChecked) "Enabled : " else "Disabled : "
+                enabledLabel.typeface = if (isChecked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                enabledLabel.setTextColor(if (isChecked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
                 cropContentBox.visibility = View.VISIBLE
                 cropContentBox.alpha = if (isChecked) 1f else 0.58f
                 if (!isChecked) {

@@ -2,11 +2,13 @@ package com.tzerone.tzphotoedit.view.stage
 
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.DashPathEffect
 import android.graphics.PointF
 import android.graphics.RectF
 import com.tzerone.tzphotoedit.engine.CutoutEngine
 import com.tzerone.tzphotoedit.engine.LayerTransformMath.StageHandleHit
 import com.tzerone.tzphotoedit.engine.MultiSelectAndArtboardMath
+import com.tzerone.tzphotoedit.engine.radialRepeatConfig
 import com.tzerone.tzphotoedit.engine.ShapeBuilderMode
 import com.tzerone.tzphotoedit.engine.VectorBooleanEngine
 import com.tzerone.tzphotoedit.engine.WarpEngine
@@ -265,7 +267,8 @@ internal fun StageOverlayRenderer.drawMultiSelectionOverlayImpl(
         previewHeight: Float = 0f,
         activeHandle: StageHandleHit = StageHandleHit.NONE,
         effectivelyHiddenIds: Set<String> = emptySet(),
-        snappedAngleDeg: Float? = null
+        snappedAngleDeg: Float? = null,
+        activeRadialWidget: com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE
 ) {
     if (selectedIds.size < 2) return
     tempMultiSelectedLayers.clear()
@@ -372,6 +375,67 @@ internal fun StageOverlayRenderer.drawMultiSelectionOverlayImpl(
     )
 
     canvas.restore()
+
+    val radHost = tempMultiSelectedLayers.firstOrNull {
+        it.radialRepeatConfig().isActive()
+    }
+    if (radHost != null) {
+        val radCfg = radHost.radialRepeatConfig()
+        val rBox = com.tzerone.tzphotoedit.engine.LayerTransformMath.computeLayerLocalVisualBounds(radHost)
+        val wp = com.tzerone.tzphotoedit.engine.RadialRepeatMath.computeWidgetPositions(radCfg, rBox)
+        canvas.save()
+        canvas.translate(radHost.x, radHost.y)
+        canvas.rotate(radHost.rotation)
+        radialRingPaint.strokeWidth = 2.0f * invScale
+        tempRadialOrbitRect.set(wp.cx - wp.radius, wp.cy - wp.radius, wp.cx + wp.radius, wp.cy + wp.radius)
+        if (radCfg.isFullCircle()) {
+            canvas.drawCircle(wp.cx, wp.cy, wp.radius, radialRingPaint)
+        } else {
+            val sweep = radCfg.normalizedSweepDeg()
+            canvas.drawArc(tempRadialOrbitRect, wp.startAngleDeg, sweep, false, radialRingPaint)
+            radialGapPaint.strokeWidth = 1.6f * invScale
+            tempRadialDash2[0] = 5f * invScale
+            tempRadialDash2[1] = 5f * invScale
+            radialGapPaint.pathEffect = DashPathEffect(tempRadialDash2, 0f)
+            canvas.drawArc(tempRadialOrbitRect, wp.endAngleDeg, 360f - sweep, false, radialGapPaint)
+        }
+        radialWidgetStrokePaint.strokeWidth = 2.0f * invScale
+        radialArrowPaint.strokeWidth = 1.8f * invScale
+        val instActive = activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.INSTANCES
+        radialArrowPaint.color = if (instActive) Color.WHITE else radialWidgetActiveFillPaint.color
+        val ix = wp.instancesX + com.tzerone.tzphotoedit.engine.RadialRepeatMath.INSTANCES_OFFSET_BASE * invScale
+        val iy = wp.instancesY
+        val ir = 13f * invScale * if (instActive) 1.15f else 1f
+        canvas.drawCircle(ix, iy, ir, if (instActive) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+        canvas.drawCircle(ix, iy, ir, radialWidgetStrokePaint)
+        val ah = 5.5f * invScale
+        val aw = 3.2f * invScale
+        canvas.drawLine(ix, iy - ah, ix, iy + ah, radialArrowPaint)
+        canvas.drawLine(ix - aw, iy - ah + aw, ix, iy - ah, radialArrowPaint)
+        canvas.drawLine(ix + aw, iy - ah + aw, ix, iy - ah, radialArrowPaint)
+        canvas.drawLine(ix - aw, iy + ah - aw, ix, iy + ah, radialArrowPaint)
+        canvas.drawLine(ix + aw, iy + ah - aw, ix, iy + ah, radialArrowPaint)
+
+        val radActive = activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.RADIUS
+        val rr = 8.5f * invScale * if (radActive) 1.25f else 1f
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, if (radActive) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, radialWidgetStrokePaint)
+
+        val wedgeOff = if (radCfg.isFullCircle()) 8f * invScale else 0f
+        fun drawWedge(wx: Float, wy: Float, active: Boolean) {
+            val wr = 7.5f * invScale * if (active) 1.25f else 1f
+            tempRadialWedgePath.reset()
+            tempRadialWedgePath.moveTo(wx, wy - wr)
+            tempRadialWedgePath.lineTo(wx + wr, wy + wr * 0.85f)
+            tempRadialWedgePath.lineTo(wx - wr, wy + wr * 0.85f)
+            tempRadialWedgePath.close()
+            canvas.drawPath(tempRadialWedgePath, if (active) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+            canvas.drawPath(tempRadialWedgePath, radialWidgetStrokePaint)
+        }
+        drawWedge(wp.sweepStartX - wedgeOff, wp.sweepStartY, activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.SWEEP_START)
+        drawWedge(wp.sweepEndX + wedgeOff, wp.sweepEndY, activeRadialWidget == com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.SWEEP_END)
+        canvas.restore()
+    }
 
     if (snappedAngleDeg != null) {
         val ext = kotlin.math.max(boxHw, boxHh)

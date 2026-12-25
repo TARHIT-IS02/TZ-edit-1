@@ -50,6 +50,34 @@ internal class StageOverlayRenderer {
     internal val tempDash2 = FloatArray(2)
     internal val tempCutoutDash2 = FloatArray(2)
     internal val tempArtboardRadii8 = FloatArray(8)
+    internal val tempRadialOrbitRect = RectF()
+    internal val tempRadialWedgePath = Path()
+    internal val tempRadialDash2 = FloatArray(2)
+    internal val radialRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#1E88E5")
+    }
+    internal val radialGapPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(175, 30, 136, 229)
+    }
+    internal val radialWidgetFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+    internal val radialWidgetActiveFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.parseColor("#1E88E5")
+    }
+    internal val radialWidgetStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.parseColor("#1E88E5")
+    }
+    internal val radialArrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
 
     internal val shapeMaskTintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -510,7 +538,8 @@ internal class StageOverlayRenderer {
         previewHeight: Float = 0f,
         activeHandle: StageHandleHit = StageHandleHit.NONE,
         effectivelyHiddenIds: Set<String> = emptySet(),
-        snappedAngleDeg: Float? = null) = drawMultiSelectionOverlayImpl(canvas, layers, selectedIds, invScale, previewRotationDeg, previewCenterX, previewCenterY, previewWidth, previewHeight, activeHandle, effectivelyHiddenIds, snappedAngleDeg)
+        snappedAngleDeg: Float? = null,
+        activeRadialWidget: com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE) = drawMultiSelectionOverlayImpl(canvas, layers, selectedIds, invScale, previewRotationDeg, previewCenterX, previewCenterY, previewWidth, previewHeight, activeHandle, effectivelyHiddenIds, snappedAngleDeg, activeRadialWidget)
     fun drawMarqueeOverlay(canvas: Canvas, rect: RectF, invScale: Float) = drawMarqueeOverlayImpl(canvas, rect, invScale)
     fun drawShapeBuilderOverlay(
         canvas: Canvas,

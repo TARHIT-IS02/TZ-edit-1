@@ -124,6 +124,22 @@ class BottomStripController(
         lastThemesStripSignature = null
     }
 
+    fun scrollToStart() {
+        lastBottomStripKey?.let { key ->
+            bottomStripScrollMap[key] = 0
+        }
+        val sc = binding.optionsStripScroll
+        if (sc.isAttachedToWindow && sc.scrollX != 0) {
+            sc.smoothScrollTo(0, 0)
+        } else {
+            sc.post {
+                if (callbacks.isUiAlive() && sc.isAttachedToWindow) {
+                    sc.smoothScrollTo(0, 0)
+                }
+            }
+        }
+    }
+
     fun render() {
         val strip = binding.optionsStrip
         val activeTab = callbacks.getActiveTab()

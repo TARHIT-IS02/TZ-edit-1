@@ -1,3 +1,17 @@
+## Round 42 — Auto-Enable Effects, Dynamic Enabled/Disabled Everywhere, Group Radial Repeat & Footer Second-Tap Scroll — 2026-12-26 00:20:00 +06:00
+- **Auto-Enable for Stroke, Outer Shadow, Inner Shadow & Remove Color (`ColorGradientSectionBuilders.kt`, `FiltersAndRemoveColorTools.kt`):**
+  - Connected `addUnifiedColorSection` and Remove Color to `pendingAutoEnableOnToolOpen` so Stroke, Outer Shadow (Drop Shadow), Inner Shadow, and Remove Color auto-enable immediately when opened (while Color and Eyedropper tools stay strictly manual).
+- **Dynamic `"Enabled : "` / `"Disabled : "` Label Across Every Toggle Tool (`ColorGradientSectionBuilders.kt`, `FiltersAndRemoveColorTools.kt`, `FillSheetTool.kt`, `EyedropperTools.kt`, `CropTool.kt`):**
+  - Replaced all remaining hardcoded `"Enabled : "` labels with dynamic **`"Enabled : "`** (bold, primary text) / **`"Disabled : "`** (regular, secondary text) labels synced both on open and on every toggle.
+- **Grouped / Multi-Select Rotate Copy (Radial Repeat) & Zero-Distortion Resize (`CanvasStageView.kt`, `StageSelectTouchDown.kt`, `StageSelectTouchMove.kt`, `StageSelectTouchUp.kt`, `StageOverlayRenderer.kt`, `StageCanvasDrawPass.kt`, `WarpCutoutAndArtboardOverlays.kt`):**
+  - Added `multiRadialRadiusOrigins` on `CanvasStageView` so resizing a group/multi-selection with Radial Repeat active uniformly scales `radialRepeat.radius` in lockstep with shapes (eliminating distortion, jitter, and bounding-box mismatch).
+  - Enabled on-canvas Radial Repeat widgets (blue orbit ring, Instances `↕` pill, Radius dot, Sweep splitter wedges) directly on grouped/multi-selected Radial Repeat layers and synced widget drags across every active radial layer in the selection.
+  - Enforced uniform scaling on edge resize handles when a group contains active Radial Repeat layers.
+- **120 FPS Zero-Allocation Overlay Rendering (`StageOverlayRenderer.kt`, `SelectionAndHandleOverlays.kt`, `WarpCutoutAndArtboardOverlays.kt`):**
+  - Replaced per-frame `Paint`, `RectF`, `Path`, and `FloatArray` allocations inside the Radial Repeat overlay draw pass with reusable cached fields to reduce GC pressure during drag and zoom.
+- **Footer Tab Second-Tap Scrolls Sub-Menu Back to Start (`BottomStripController.kt`, `MainActivityTabsAndGridBar.kt`):**
+  - Added `BottomStripController.scrollToStart()` and updated `MainActivity.switchTabImpl` so tapping the currently active footer tab (`Text`, `Image`, `Shapes`, `BG`, etc.) a second time smoothly scrolls its horizontal tool strip back to position `0` (start of line).
+
 ## Round 41 — Keep Locked Layer Bounding Box Visible When Closing Layers Panel — 2026-12-25 23:42:35 +06:00
 - **`LayersDrawerController.kt` (`closeDrawer`):** Removed `proj.isLayerEffectivelyLocked(selLayer, gMap)` from the deselection guard so closing the Layers panel preserves the selected locked layer and keeps its bounding box visible on the artboard (hidden or deleted layers are still deselected, and direct canvas taps still cannot move/edit locked layers).
 

@@ -245,78 +245,57 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
     if (hasRadialRepeat) {
         val rBox = com.tzerone.tzphotoedit.engine.LayerTransformMath.LocalBoxBounds(boxL, boxT, boxR, boxB)
         val wp = RadialRepeatMath.computeWidgetPositions(radCfg, rBox)
-        val illusBlue = Color.parseColor("#1E88E5")
-        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = illusBlue
-            strokeWidth = 2.0f * invScale
-        }
-        val orbitRect = RectF(wp.cx - wp.radius, wp.cy - wp.radius, wp.cx + wp.radius, wp.cy + wp.radius)
+        radialRingPaint.strokeWidth = 2.0f * invScale
+        tempRadialOrbitRect.set(wp.cx - wp.radius, wp.cy - wp.radius, wp.cx + wp.radius, wp.cy + wp.radius)
         if (radCfg.isFullCircle()) {
-            canvas.drawCircle(wp.cx, wp.cy, wp.radius, ringPaint)
+            canvas.drawCircle(wp.cx, wp.cy, wp.radius, radialRingPaint)
         } else {
             val sweep = radCfg.normalizedSweepDeg()
-            canvas.drawArc(orbitRect, wp.startAngleDeg, sweep, false, ringPaint)
-            val gapPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                color = Color.argb(175, 30, 136, 229)
-                strokeWidth = 1.6f * invScale
-                pathEffect = DashPathEffect(floatArrayOf(5f * invScale, 5f * invScale), 0f)
-            }
-            canvas.drawArc(orbitRect, wp.endAngleDeg, 360f - sweep, false, gapPaint)
+            canvas.drawArc(tempRadialOrbitRect, wp.startAngleDeg, sweep, false, radialRingPaint)
+            radialGapPaint.strokeWidth = 1.6f * invScale
+            tempRadialDash2[0] = 5f * invScale
+            tempRadialDash2[1] = 5f * invScale
+            radialGapPaint.pathEffect = DashPathEffect(tempRadialDash2, 0f)
+            canvas.drawArc(tempRadialOrbitRect, wp.endAngleDeg, 360f - sweep, false, radialGapPaint)
         }
 
-        val wFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.WHITE }
-        val wStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = illusBlue
-            strokeWidth = 2.0f * invScale
-        }
-        val wActiveFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = illusBlue }
-        val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            strokeWidth = 1.8f * invScale
-            color = if (activeRadialWidget == RadialWidgetHit.INSTANCES) Color.WHITE else illusBlue
-        }
+        radialWidgetStrokePaint.strokeWidth = 2.0f * invScale
+        radialArrowPaint.strokeWidth = 1.8f * invScale
+        radialArrowPaint.color = if (activeRadialWidget == RadialWidgetHit.INSTANCES) Color.WHITE else radialWidgetActiveFillPaint.color
 
-        // 1. Instances widget (right side circle with crisp up/down double arrows — matching Illustrator 00:13)
+        // 1. Instances widget (right side circle with crisp up/down double arrows)
         val ix = wp.instancesX + RadialRepeatMath.INSTANCES_OFFSET_BASE * invScale
         val iy = wp.instancesY
         val ir = 13f * invScale * if (activeRadialWidget == RadialWidgetHit.INSTANCES) 1.15f else 1f
-        canvas.drawCircle(ix, iy, ir, if (activeRadialWidget == RadialWidgetHit.INSTANCES) wActiveFill else wFill)
-        canvas.drawCircle(ix, iy, ir, wStroke)
+        canvas.drawCircle(ix, iy, ir, if (activeRadialWidget == RadialWidgetHit.INSTANCES) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+        canvas.drawCircle(ix, iy, ir, radialWidgetStrokePaint)
         val ah = 5.5f * invScale
         val aw = 3.2f * invScale
-        // Vertical stem + top/bottom chevrons
-        canvas.drawLine(ix, iy - ah, ix, iy + ah, arrowPaint)
-        canvas.drawLine(ix - aw, iy - ah + aw, ix, iy - ah, arrowPaint)
-        canvas.drawLine(ix + aw, iy - ah + aw, ix, iy - ah, arrowPaint)
-        canvas.drawLine(ix - aw, iy + ah - aw, ix, iy + ah, arrowPaint)
-        canvas.drawLine(ix + aw, iy + ah - aw, ix, iy + ah, arrowPaint)
+        canvas.drawLine(ix, iy - ah, ix, iy + ah, radialArrowPaint)
+        canvas.drawLine(ix - aw, iy - ah + aw, ix, iy - ah, radialArrowPaint)
+        canvas.drawLine(ix + aw, iy - ah + aw, ix, iy - ah, radialArrowPaint)
+        canvas.drawLine(ix - aw, iy + ah - aw, ix, iy + ah, radialArrowPaint)
+        canvas.drawLine(ix + aw, iy + ah - aw, ix, iy + ah, radialArrowPaint)
 
         // 2. Radius dot handle (top of orbit ring)
         val rr = 8.5f * invScale * if (activeRadialWidget == RadialWidgetHit.RADIUS) 1.25f else 1f
-        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, if (activeRadialWidget == RadialWidgetHit.RADIUS) wActiveFill else wFill)
-        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, wStroke)
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, if (activeRadialWidget == RadialWidgetHit.RADIUS) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, radialWidgetStrokePaint)
 
-        // 3. Arc Sweep splitter wedges (bottom when closed, start/end of gap when open — matching 00:15-00:17)
+        // 3. Arc Sweep splitter wedges (bottom when closed, start/end of gap when open)
         val wedgeOff = if (radCfg.isFullCircle()) 8f * invScale else 0f
         fun drawWedge(wx: Float, wy: Float, active: Boolean) {
             val wr = 7.5f * invScale * if (active) 1.25f else 1f
-            val path = Path().apply {
-                moveTo(wx, wy - wr)
-                lineTo(wx + wr, wy + wr * 0.85f)
-                lineTo(wx - wr, wy + wr * 0.85f)
-                close()
-            }
-            canvas.drawPath(path, if (active) wActiveFill else wFill)
-            canvas.drawPath(path, wStroke)
+            tempRadialWedgePath.reset()
+            tempRadialWedgePath.moveTo(wx, wy - wr)
+            tempRadialWedgePath.lineTo(wx + wr, wy + wr * 0.85f)
+            tempRadialWedgePath.lineTo(wx - wr, wy + wr * 0.85f)
+            tempRadialWedgePath.close()
+            canvas.drawPath(tempRadialWedgePath, if (active) radialWidgetActiveFillPaint else radialWidgetFillPaint)
+            canvas.drawPath(tempRadialWedgePath, radialWidgetStrokePaint)
         }
         drawWedge(wp.sweepStartX - wedgeOff, wp.sweepStartY, activeRadialWidget == RadialWidgetHit.SWEEP_START)
         drawWedge(wp.sweepEndX + wedgeOff, wp.sweepEndY, activeRadialWidget == RadialWidgetHit.SWEEP_END)
-
     }
 
     canvas.restore()

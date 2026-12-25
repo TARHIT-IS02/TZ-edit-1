@@ -143,13 +143,23 @@ internal fun ToolPanelHost.addUnifiedColorSection(
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
     }
     if (showEnableToggle) {
-        centerSlot.addView(TextView(context).apply {
-            text = "Enabled : "
+        val shouldAutoEnable = com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen && !initialEnabled
+        if (com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen) {
+            com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen = false
+        }
+        val effectiveInitial = initialEnabled || shouldAutoEnable
+        isEnabledState = effectiveInitial
+        contentBox.visibility = View.VISIBLE
+        contentBox.alpha = if (effectiveInitial) 1f else 0.58f
+        val enableLabel = TextView(context).apply {
+            text = if (effectiveInitial) "Enabled : " else "Disabled : "
             textSize = 13f
-            setTextColor(ThemeManager.textSecondary(d))
-        })
+            typeface = if (effectiveInitial) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            setTextColor(if (effectiveInitial) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
+        }
+        centerSlot.addView(enableLabel)
         val sw = SwitchMaterial(context).apply {
-            isChecked = initialEnabled
+            isChecked = effectiveInitial
             minWidth = 0
             minimumWidth = 0
             minHeight = 0
@@ -161,6 +171,9 @@ internal fun ToolPanelHost.addUnifiedColorSection(
             ThemeManager.applySwitchTheme(this, d)
             setOnCheckedChangeListener { _, checked ->
                 isEnabledState = checked
+                enableLabel.text = if (checked) "Enabled : " else "Disabled : "
+                enableLabel.typeface = if (checked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                enableLabel.setTextColor(if (checked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
                 contentBox.visibility = View.VISIBLE
                 contentBox.alpha = if (checked) 1f else 0.58f
                 onToggleEnabled?.invoke(checked)
@@ -169,6 +182,23 @@ internal fun ToolPanelHost.addUnifiedColorSection(
                     renderSwatchesRef()
                 }
                 pinnedSlotMap[parent]?.scroll?.let { sc -> sc.post { sc.updateScrollability() } }
+            }
+        }
+        if (shouldAutoEnable) {
+            sw.isChecked = true
+            enableLabel.text = "Enabled : "
+            enableLabel.typeface = Typeface.DEFAULT_BOLD
+            enableLabel.setTextColor(ThemeManager.textPrimary(d))
+            contentBox.visibility = View.VISIBLE
+            contentBox.alpha = 1f
+            parent.post {
+                if (sw.isChecked) {
+                    onToggleEnabled?.invoke(true)
+                    if (!isGradientMode && defaultEnableColor != null) {
+                        onPickColor(defaultEnableColor)
+                        renderSwatchesRef()
+                    }
+                }
             }
         }
         enableSwitchRef = sw

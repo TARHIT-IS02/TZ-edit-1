@@ -87,6 +87,7 @@ internal fun CanvasStageView.handleSelectActionUp(event: MotionEvent): Boolean {
     multiMoveOrigins = emptyMap()
     multiTransformOrigins = emptyList()
     multiPadOrigins = emptyMap()
+    multiRadialRadiusOrigins = emptyMap()
     multiGroupActiveW = 0f
     multiGroupActiveH = 0f
     multiGroupPreviewRot = 0f

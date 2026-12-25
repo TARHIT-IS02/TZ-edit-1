@@ -295,11 +295,13 @@ internal fun ToolPanelHost.openFillSheet(body: LinearLayout, isBackground: Boole
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         if (hasEnableToggle) {
-            centerSlot.addView(TextView(context).apply {
-                text = "Enabled : "
+            val tvTintEnLabel = TextView(context).apply {
+                text = if (tintEnabled) "Enabled : " else "Disabled : "
                 textSize = 13f
-                setTextColor(ThemeManager.textSecondary(d))
-            })
+                typeface = if (tintEnabled) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (tintEnabled) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
+            }
+            centerSlot.addView(tvTintEnLabel)
             val sw = SwitchMaterial(context).apply {
                 isChecked = tintEnabled
                 minWidth = 0
@@ -312,6 +314,9 @@ internal fun ToolPanelHost.openFillSheet(body: LinearLayout, isBackground: Boole
                 )
                 ThemeManager.applySwitchTheme(this, d)
                 setOnCheckedChangeListener { _, checked ->
+                    tvTintEnLabel.text = if (checked) "Enabled : " else "Disabled : "
+                    tvTintEnLabel.typeface = if (checked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    tvTintEnLabel.setTextColor(if (checked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
                     if (suppressSwitchEvent) return@setOnCheckedChangeListener
                     tintEnabled = checked
                     tintBody.visibility = View.VISIBLE

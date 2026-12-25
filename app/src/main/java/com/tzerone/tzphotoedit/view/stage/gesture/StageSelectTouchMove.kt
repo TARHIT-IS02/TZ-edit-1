@@ -90,9 +90,21 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
             }
             RadialWidgetHit.NONE -> curCfg
         }
-        val nextLayer = baseLayer.withRadialRepeat(updatedCfg)
-        project = project.copy(layers = project.layers.map { if (it.id == nextLayer.id) nextLayer else it })
-        onLayerTransform?.invoke(nextLayer)
+        if (selectedLayerIds.size >= 2) {
+            val updatedLayers = project.layers.map { l ->
+                if (l.id in selectedLayerIds && l.radialRepeatConfig().isActive()) {
+                    l.withRadialRepeat(updatedCfg)
+                } else {
+                    l
+                }
+            }
+            project = project.copy(layers = updatedLayers)
+            onMultiLayersTransformed?.invoke(updatedLayers)
+        } else {
+            val nextLayer = baseLayer.withRadialRepeat(updatedCfg)
+            project = project.copy(layers = project.layers.map { if (it.id == nextLayer.id) nextLayer else it })
+            onLayerTransform?.invoke(nextLayer)
+        }
         postInvalidateOnAnimation()
         return true
     }
@@ -295,8 +307,9 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
                 activeSmartSpacingGuides = emptyList()
             }
 
-            val scaleX = if (multiScaleEdgeMode == 2) 1f else rawScale
-            val scaleY = if (multiScaleEdgeMode == 1) 1f else rawScale
+            val hasActiveRadialInGroup = multiRadialRadiusOrigins.isNotEmpty()
+            val scaleX = if (multiScaleEdgeMode == 2 && !hasActiveRadialInGroup) 1f else rawScale
+            val scaleY = if (multiScaleEdgeMode == 1 && !hasActiveRadialInGroup) 1f else rawScale
             multiGroupActiveW = multiGroupOrigW * scaleX
             multiGroupActiveH = multiGroupOrigH * scaleY
             multiGroupCx = multiScaleAnchorX + (multiGroupOrigCx - multiScaleAnchorX) * scaleX
@@ -337,7 +350,17 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
                             probe.copy(x = pose.x, y = pose.y, width = nw, height = nh)
                         }
                     } else {
-                        scaledLayer.copyBase(x = pose.x, y = pose.y, width = pose.width, height = pose.height)
+                        val moved = scaledLayer.copyBase(x = pose.x, y = pose.y, width = pose.width, height = pose.height)
+                        val startRad = multiRadialRadiusOrigins[moved.id]
+                        if (startRad != null && moved.radialRepeatConfig().isActive()) {
+                            moved.withRadialRepeat(
+                                moved.radialRepeatConfig().copy(
+                                    radius = (startRad * rawScale).coerceIn(0f, 800f)
+                                )
+                            )
+                        } else {
+                            moved
+                        }
                     }
                 }
             }

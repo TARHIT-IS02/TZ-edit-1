@@ -61,14 +61,35 @@ internal fun CanvasStageView.handleSelectActionDown(event: MotionEvent, px: Floa
     }
 
     if (selectedLayerIds.size >= 2) {
+        val gMapMulti = project.groupMap()
+        val selLayersMulti = project.layers.filter {
+            it.id in selectedLayerIds &&
+                !project.isLayerEffectivelyHidden(it, gMapMulti) &&
+                !project.isLayerEffectivelyLocked(it, gMapMulti)
+        }
+        val radHostMulti = selLayersMulti.firstOrNull { it.radialRepeatConfig().isActive() }
+        if (radHostMulti != null) {
+            val radCfgMulti = radHostMulti.radialRepeatConfig()
+            val vbRadMulti = LayerTransformMath.computeLayerLocalVisualBounds(radHostMulti)
+            val wHitMulti = RadialRepeatMath.hitTestWidget(radHostMulti, radCfgMulti, vbRadMulti, px, py, 1f / baseScale.coerceAtLeast(0.05f))
+            if (wHitMulti != RadialWidgetHit.NONE) {
+                activeRadialWidget = wHitMulti
+                dragMode = DragMode.RADIAL_WIDGET
+                radialWidgetStartInstances = radCfgMulti.normalizedInstances()
+                radialWidgetStartRadius = radCfgMulti.normalizedRadius()
+                radialWidgetStartAngleDeg = radCfgMulti.startAngleDeg
+                radialWidgetStartSweepDeg = radCfgMulti.normalizedSweepDeg()
+                radialWidgetStartEndDeg = radCfgMulti.startAngleDeg + radCfgMulti.normalizedSweepDeg()
+                radialWidgetOrigLayer = radHostMulti
+                origLayerX = radHostMulti.x
+                origLayerY = radHostMulti.y
+                postInvalidateOnAnimation()
+                return true
+            }
+        }
         val multiHandle = hitTestMultiTransformHandle(px, py)
         if (multiHandle != LayerTransformMath.StageHandleHit.NONE) {
-            val gMap = project.groupMap()
-            val selLayers = project.layers.filter {
-                it.id in selectedLayerIds &&
-                    !project.isLayerEffectivelyHidden(it, gMap) &&
-                    !project.isLayerEffectivelyLocked(it, gMap)
-            }
+            val selLayers = selLayersMulti
             val union = MultiSelectAndArtboardMath.computeLayersUnionBounds(selLayers)
             if (union != null && selLayers.isNotEmpty()) {
                 multiTransformOrigins = selLayers.map { layer ->
@@ -85,6 +106,9 @@ internal fun CanvasStageView.handleSelectActionDown(event: MotionEvent, px: Floa
                 multiPadOrigins = selLayers.associate { layer ->
                     layer.id to LayerTransformMath.getLayerPaddingConfig(layer)
                 }
+                multiRadialRadiusOrigins = selLayers
+                    .filter { it.radialRepeatConfig().isActive() }
+                    .associate { it.id to it.radialRepeatConfig().normalizedRadius() }
                 multiGroupOrigCx = union.centerX
                 multiGroupOrigCy = union.centerY
                 multiGroupCx = union.centerX

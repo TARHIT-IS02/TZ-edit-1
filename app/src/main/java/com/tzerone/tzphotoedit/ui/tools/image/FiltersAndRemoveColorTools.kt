@@ -345,20 +345,27 @@ internal fun ToolPanelHost.buildRemoveColorToolUi(body: LinearLayout, sel: Canva
             ).apply { bottomMargin = dp(4) }
             setPadding(dp(2), 0, dp(2), 0)
         }
-        headerRow.addView(TextView(context).apply {
-            text = "Enabled : "
+        val shouldAutoEnableRemove = com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen && !il.removeColorEnabled
+        if (com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen) {
+            com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen = false
+        }
+        val effectiveRemoveEnabled = il.removeColorEnabled || shouldAutoEnableRemove
+        val tvRemoveEnLabel = TextView(context).apply {
+            text = if (effectiveRemoveEnabled) "Enabled : " else "Disabled : "
             textSize = 13f
-            setTextColor(ThemeManager.textSecondary(d))
-        })
+            typeface = if (effectiveRemoveEnabled) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            setTextColor(if (effectiveRemoveEnabled) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
+        }
+        headerRow.addView(tvRemoveEnLabel)
 
         contentBox = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.VISIBLE
-            alpha = if (il.removeColorEnabled) 1f else 0.58f
+            alpha = if (effectiveRemoveEnabled) 1f else 0.58f
         }
 
         swEnable = SwitchMaterial(context).apply {
-            isChecked = il.removeColorEnabled
+            isChecked = effectiveRemoveEnabled
             minWidth = 0
             minimumWidth = 0
             minHeight = 0
@@ -369,6 +376,9 @@ internal fun ToolPanelHost.buildRemoveColorToolUi(body: LinearLayout, sel: Canva
             )
             ThemeManager.applySwitchTheme(this, d)
             setOnCheckedChangeListener { _, checked ->
+                tvRemoveEnLabel.text = if (checked) "Enabled : " else "Disabled : "
+                tvRemoveEnLabel.typeface = if (checked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                tvRemoveEnLabel.setTextColor(if (checked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
                 contentBox.visibility = View.VISIBLE
                 contentBox.alpha = if (checked) 1f else 0.58f
                 if (!checked) {
@@ -376,6 +386,15 @@ internal fun ToolPanelHost.buildRemoveColorToolUi(body: LinearLayout, sel: Canva
                 }
                 updateTargetLayersLive { curLayer ->
                     if (curLayer is ImageLayer) curLayer.copy(removeColorEnabled = checked) else curLayer
+                }
+            }
+        }
+        if (shouldAutoEnableRemove) {
+            left.post {
+                if (swEnable.isChecked) {
+                    updateTargetLayersLive { curLayer ->
+                        if (curLayer is ImageLayer) curLayer.copy(removeColorEnabled = true) else curLayer
+                    }
                 }
             }
         }

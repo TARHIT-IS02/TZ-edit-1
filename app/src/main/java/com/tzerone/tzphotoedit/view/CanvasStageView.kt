@@ -654,6 +654,7 @@ class CanvasStageView @JvmOverloads constructor(
     internal var multiScaleAnchorY: Float = 0f
     internal var multiScaleEdgeMode: Int = 0 // 0 = uniform corner, 1 = horiz edge, 2 = vert edge
     internal var multiPadOrigins: Map<String, com.tzerone.tzphotoedit.model.LayerPaddingConfig?> = emptyMap()
+    internal var multiRadialRadiusOrigins: Map<String, Float> = emptyMap()
     internal var activeArtboardDragId: String? = null
     internal var activeArtboardCorner: MultiSelectAndArtboardMath.ArtboardResizeCorner? = null
     internal var origArtboardX: Float = 0f

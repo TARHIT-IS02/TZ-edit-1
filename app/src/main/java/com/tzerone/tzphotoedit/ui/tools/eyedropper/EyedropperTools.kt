@@ -104,9 +104,10 @@ internal fun ToolPanelHost.buildGlobalEyedropperToolUi(body: LinearLayout): Bool
             setPadding(dp(2), 0, dp(2), 0)
         }
         val tvEnLabel = TextView(context).apply {
-            text = "Enabled : "
+            text = if (initEnabled) "Enabled : " else "Disabled : "
             textSize = 13f
-            setTextColor(ThemeManager.textSecondary(d))
+            typeface = if (initEnabled) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            setTextColor(if (initEnabled) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
         }
         var dotStyleRef: EyedropperStateLogic.SampledStyle = currentPickedStyle
         var dotStrokeWidthDp = 1
@@ -215,6 +216,9 @@ internal fun ToolPanelHost.buildGlobalEyedropperToolUi(body: LinearLayout): Bool
             )
             ThemeManager.applySwitchTheme(this, d)
             setOnCheckedChangeListener { _, checked ->
+                tvEnLabel.text = if (checked) "Enabled : " else "Disabled : "
+                tvEnLabel.typeface = if (checked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                tvEnLabel.setTextColor(if (checked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
                 controlsRow.visibility = View.VISIBLE
                 controlsRow.alpha = if (checked) 1f else 0.58f
                 if (checked) {
@@ -422,11 +426,13 @@ internal fun ToolPanelHost.buildScopedEyedropperToolUi(toolId: String, body: Lin
             )
             setPadding(dp(2), 0, dp(2), 0)
         }
-        enableRow.addView(TextView(context).apply {
-            text = "Enabled : "
+        val tvPosEnLabel = TextView(context).apply {
+            text = if (initEnabled) "Enabled : " else "Disabled : "
             textSize = 13f
-            setTextColor(ThemeManager.textSecondary(d))
-        })
+            typeface = if (initEnabled) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            setTextColor(if (initEnabled) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
+        }
+        enableRow.addView(tvPosEnLabel)
 
         val controlsCol = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -577,6 +583,9 @@ internal fun ToolPanelHost.buildScopedEyedropperToolUi(toolId: String, body: Lin
             )
             ThemeManager.applySwitchTheme(this, d)
             setOnCheckedChangeListener { _, checked ->
+                tvPosEnLabel.text = if (checked) "Enabled : " else "Disabled : "
+                tvPosEnLabel.typeface = if (checked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                tvPosEnLabel.setTextColor(if (checked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
                 controlsCol.visibility = View.VISIBLE
                 controlsCol.alpha = if (checked) 1f else 0.58f
                 if (checked) {

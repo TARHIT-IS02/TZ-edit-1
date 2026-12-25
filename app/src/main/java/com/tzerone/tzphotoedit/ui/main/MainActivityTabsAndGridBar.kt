@@ -142,14 +142,25 @@ internal fun MainActivity.switchTabImpl(tab: StudioTab) {
         Toast.makeText(this, "Effects drawer is disabled in Settings", Toast.LENGTH_SHORT).show()
         return
     } else tab
+    val isSameTab = (resolvedTab == activeTab)
     if (resolvedTab != StudioTab.EFFECTS) {
         lastNonEffectsTab = resolvedTab
+    }
+    if (isSameTab && !optionExpandController.isOpen()) {
+        hideStylesPopup()
+        if (isBottomStripInitialized) {
+            bottomStripController.scrollToStart()
+        }
+        return
     }
     activeTab = resolvedTab
     hideStylesPopup()
     optionExpandController.discardOrFinishForExternalAction(commitLiveEdits = true)
     syncTabHighlight()
     renderBottomOptionsStrip()
+    if (isSameTab && isBottomStripInitialized) {
+        bottomStripController.scrollToStart()
+    }
 }
 
 internal fun MainActivity.syncTabHighlightImpl() {

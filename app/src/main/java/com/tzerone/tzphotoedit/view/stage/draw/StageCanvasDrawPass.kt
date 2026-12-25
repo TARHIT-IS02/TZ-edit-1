@@ -439,7 +439,8 @@ internal fun CanvasStageView.onDrawImpl(canvas: Canvas) {
             previewHeight = multiGroupActiveH,
             activeHandle = activeSelectionHandle,
             effectivelyHiddenIds = tempEffHiddenIds,
-            snappedAngleDeg = if (dragMode == DragMode.MULTI_ROTATE) multiRotateSnappedDeg else null
+            snappedAngleDeg = if (dragMode == DragMode.MULTI_ROTATE) multiRotateSnappedDeg else null,
+            activeRadialWidget = activeRadialWidget
         )
     } else if (selected != null) {
         val textExtraPad = 0f
