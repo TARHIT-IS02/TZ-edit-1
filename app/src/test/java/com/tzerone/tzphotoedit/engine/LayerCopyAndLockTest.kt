@@ -84,7 +84,7 @@ class LayerCopyAndLockTest {
         assertFalse(LayerTransformMath.isLayerSelectableOnArtboard(hidden = true, locked = true))
 
         assertTrue(LayerTransformMath.shouldShowArtboardSelection(hidden = false, locked = false))
-        assertFalse(LayerTransformMath.shouldShowArtboardSelection(hidden = false, locked = true))
+        assertTrue(LayerTransformMath.shouldShowArtboardSelection(hidden = false, locked = true))
         assertFalse(LayerTransformMath.shouldShowArtboardSelection(hidden = true, locked = false))
     }
 }

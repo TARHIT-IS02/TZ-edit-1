@@ -528,6 +528,9 @@ class OptionExpandController(
         if (!sameDrawTool) {
             drawEraserMode = (toolId == "draw_eraser")
         }
+        if (!wasOpen || normalizedToolId != activeToolId) {
+            com.tzerone.tzphotoedit.ui.tools.pendingAutoEnableOnToolOpen = true
+        }
         if (!wasOpen) {
             snapshotBeforeEdit = snapshotOverride ?: getProject()
             snapshotSelectedId = selectedIdOverride ?: getSelectedLayer()?.id

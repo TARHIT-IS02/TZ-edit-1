@@ -368,62 +368,70 @@ internal fun CanvasStageView.commitWarpAsyncImpl(onComplete: (WarpCommitResult?)
     val changed = warpHasChanges
     val appCtx = context.applicationContext
 
-    warpJobGen.incrementAndGet()
-    warpSession = null
-    warpTargetLayerId = null
+    // Hide transient brush/grid overlays immediately, but keep live warped workBmp visible
+    // until the lossless WebP finishes saving and the layer URI is swapped atomically (zero vanish/flash).
+    val gen = warpJobGen.incrementAndGet()
     warpActiveVertex = -1
     warpLastBmpPt = null
-    warpHasChanges = false
-    warpOverlayVisible = true
+    warpOverlayVisible = false
     brushIndicatorPt = null
     brushPinLabel = null
-    if (toolMode == StageToolMode.WARP) {
-        toolMode = StageToolMode.NORMAL
-    }
-    invalidate()
 
     if (!changed || sess == null || layer == null || sess.workBmp.isRecycled) {
-        sess?.let { s ->
-            if (!s.initialPaddedBmp.isRecycled) s.initialPaddedBmp.recycle()
-            if (!s.workBmp.isRecycled) s.workBmp.recycle()
-            if (!s.paperSrcBmp.isRecycled) s.paperSrcBmp.recycle()
-            s.hiPaperSrcBmp?.let { if (!it.isRecycled) it.recycle() }
-        }
+        clearWarpStateImpl()
         onComplete(null)
         return
     }
+    invalidate()
 
     RenderCacheManager.ioExecutor.execute {
+        var res: WarpCommitResult? = null
         try {
-            var res: WarpCommitResult? = null
+            // Skip redundant preview refine when trimAndMeasureResult re-samples directly from full 4096px origSrcPixels.
+            val willResampleHighRes = (sess.lastActiveMode == WarpEngine.WarpMode.PAPER && sess.paperModified) ||
+                (sess.sampleFromOrigSrc && sess.origSrcPixels.isNotEmpty())
+            if (sess.needsBicubicRefine && !willResampleHighRes) {
+                WarpEngine.refineDirtyRegionBicubic(sess)
+            }
+            val trimmed = WarpEngine.trimAndMeasureResult(sess, layer.flipH, layer.flipV, layer.rotation)
+            val path = WarpEngine.saveWarpedBitmap(appCtx, trimmed.trimmedBmp)
+            if (!trimmed.trimmedBmp.isRecycled) trimmed.trimmedBmp.recycle()
+            if (path != null) {
+                res = WarpCommitResult(
+                    uriString = path,
+                    newX = layer.x + trimmed.centerOffsetCanvasX,
+                    newY = layer.y + trimmed.centerOffsetCanvasY,
+                    newW = trimmed.newCanvasW,
+                    newH = trimmed.newCanvasH
+                )
+            }
+        } catch (_: OutOfMemoryError) {
+            PixelLabRenderer.trimMemoryCritical()
+        } catch (_: Throwable) {
+        }
+        val finalRes = res
+        RenderCacheManager.postMain {
+            // Swap layer first while the warped preview bitmap is still drawn on screen,
+            // then tear down the WarpSession cleanly with zero blank frame or pop-in.
             try {
-                if (sess.needsBicubicRefine) {
-                    WarpEngine.refineDirtyRegionBicubic(sess)
-                }
-                val trimmed = WarpEngine.trimAndMeasureResult(sess, layer.flipH, layer.flipV, layer.rotation)
-                val path = WarpEngine.saveWarpedBitmap(appCtx, trimmed.trimmedBmp)
-                if (!trimmed.trimmedBmp.isRecycled) trimmed.trimmedBmp.recycle()
-                if (path != null) {
-                    res = WarpCommitResult(
-                        uriString = path,
-                        newX = layer.x + trimmed.centerOffsetCanvasX,
-                        newY = layer.y + trimmed.centerOffsetCanvasY,
-                        newW = trimmed.newCanvasW,
-                        newH = trimmed.newCanvasH
-                    )
-                }
+                onComplete(finalRes)
             } finally {
+                if (warpSession === sess && warpJobGen.get() == gen) {
+                    warpSession = null
+                    warpTargetLayerId = null
+                    warpHasChanges = false
+                    warpOverlayVisible = true
+                    if (toolMode == StageToolMode.WARP) {
+                        toolMode = StageToolMode.NORMAL
+                    }
+                    invalidate()
+                }
                 if (!sess.initialPaddedBmp.isRecycled) sess.initialPaddedBmp.recycle()
                 if (!sess.workBmp.isRecycled) sess.workBmp.recycle()
                 if (!sess.paperSrcBmp.isRecycled) sess.paperSrcBmp.recycle()
                 sess.hiPaperSrcBmp?.let { if (!it.isRecycled) it.recycle() }
             }
-            val finalRes = res
-            RenderCacheManager.postMain { onComplete(finalRes) }
-    
-        } catch (_: OutOfMemoryError) {
-            com.tzerone.tzphotoedit.engine.PixelLabRenderer.trimMemoryCritical()
-        } catch (_: Throwable) {}
+        }
     }
 }
 

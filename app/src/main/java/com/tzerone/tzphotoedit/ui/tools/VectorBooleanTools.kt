@@ -469,7 +469,7 @@ internal fun ToolPanelHost.populateVectorBooleanAndArtboardTool(
 
         "bg_select_artboard" -> {
             canvasStage.toolMode = CanvasStageView.StageToolMode.SELECT_ARTBOARD
-            buildPopupShell(body, centerVertically = false, showActionCol = true) { left ->
+            buildPopupShell(body, centerVertically = true, showActionCol = true) { left ->
                 val d = isDark()
                 val curProj = getProject()
                 val artboards = curProj.effectiveArtboards()
@@ -500,13 +500,18 @@ internal fun ToolPanelHost.populateVectorBooleanAndArtboardTool(
                     return container
                 }
 
-                // Header status line (updated in-place to eliminate flicker)
+                // Header status line (centered, updated in-place to eliminate flicker)
                 val statusTv = TextView(context).apply {
                     text = "${activeAb.name}  •  ${activeAb.width} × ${activeAb.height}px  •  ${if (unlocked) "Unlocked" else "Locked"}"
                     textSize = 11.5f
                     typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
                     setTextColor(ThemeManager.textSecondary(d))
-                    setPadding(dp(4), 0, dp(4), dp(6))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    setPadding(dp(4), 0, dp(4), dp(8))
                 }
                 left.addView(statusTv)
 
@@ -661,8 +666,23 @@ internal fun ToolPanelHost.populateVectorBooleanAndArtboardTool(
                 }
                 abRow.addView(lockCard)
 
-                abScroll.addView(abRow)
-                left.addView(abScroll)
+                val useSymmetricalFit = abRow.childCount <= 5
+                if (useSymmetricalFit) {
+                    abRow.layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    for (ci in 0 until abRow.childCount) {
+                        val child = abRow.getChildAt(ci)
+                        child.layoutParams = LinearLayout.LayoutParams(0, dp(64), 1f).apply {
+                            setMargins(dp(3), dp(2), dp(3), dp(2))
+                        }
+                    }
+                    left.addView(abRow)
+                } else {
+                    abScroll.addView(abRow)
+                    left.addView(abScroll)
+                }
             }
             return true
         }

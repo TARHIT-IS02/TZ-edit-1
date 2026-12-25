@@ -7,6 +7,11 @@ import android.graphics.Path
 import android.graphics.RectF
 import com.tzerone.tzphotoedit.engine.LayerTransformMath.StageHandleHit
 import com.tzerone.tzphotoedit.engine.ShapePathBuilder
+import android.graphics.Color
+import android.graphics.Paint
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit
+import com.tzerone.tzphotoedit.engine.radialRepeatConfig
 import com.tzerone.tzphotoedit.engine.ThreeDProjectionMath
 import com.tzerone.tzphotoedit.model.BezierLayer
 import com.tzerone.tzphotoedit.model.CanvasLayer
@@ -85,7 +90,8 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
         invScale: Float,
         activeHandle: StageHandleHit = StageHandleHit.NONE,
         extraBoxPadPx: Float = 0f,
-        snappedAngleDeg: Float? = null
+        snappedAngleDeg: Float? = null,
+        activeRadialWidget: RadialWidgetHit = RadialWidgetHit.NONE
     ) {
     canvas.save()
     canvas.translate(layer.x, layer.y)
@@ -167,6 +173,15 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
         boxR += activePad.right.coerceAtLeast(0f)
         boxB += activePad.bottom.coerceAtLeast(0f)
     }
+    val radCfg = layer.radialRepeatConfig()
+    val hasRadialRepeat = radCfg.isActive()
+    if (hasRadialRepeat) {
+        val rBox = RadialRepeatMath.computeLocalRepeatBounds(layer, radCfg, extraBoxPadPx)
+        boxL = rBox.left
+        boxT = rBox.top
+        boxR = rBox.right
+        boxB = rBox.bottom
+    }
     val boxCx = (boxL + boxR) * 0.5f
     val boxCy = (boxT + boxB) * 0.5f
 
@@ -226,6 +241,118 @@ internal fun StageOverlayRenderer.drawSelectionOverlayImpl(
         false,
         if (activeHandle == StageHandleHit.ROTATE) activeRotArcPaint else rotArcPaint
     )
+
+    if (hasRadialRepeat) {
+        val rBox = com.tzerone.tzphotoedit.engine.LayerTransformMath.LocalBoxBounds(boxL, boxT, boxR, boxB)
+        val wp = RadialRepeatMath.computeWidgetPositions(radCfg, rBox)
+        val illusBlue = Color.parseColor("#1E88E5")
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = illusBlue
+            strokeWidth = 2.0f * invScale
+        }
+        val orbitRect = RectF(wp.cx - wp.radius, wp.cy - wp.radius, wp.cx + wp.radius, wp.cy + wp.radius)
+        if (radCfg.isFullCircle()) {
+            canvas.drawCircle(wp.cx, wp.cy, wp.radius, ringPaint)
+        } else {
+            val sweep = radCfg.normalizedSweepDeg()
+            canvas.drawArc(orbitRect, wp.startAngleDeg, sweep, false, ringPaint)
+            val gapPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                color = Color.argb(175, 30, 136, 229)
+                strokeWidth = 1.6f * invScale
+                pathEffect = DashPathEffect(floatArrayOf(5f * invScale, 5f * invScale), 0f)
+            }
+            canvas.drawArc(orbitRect, wp.endAngleDeg, 360f - sweep, false, gapPaint)
+        }
+
+        val wFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = Color.WHITE }
+        val wStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = illusBlue
+            strokeWidth = 2.0f * invScale
+        }
+        val wActiveFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = illusBlue }
+        val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+            strokeWidth = 1.8f * invScale
+            color = if (activeRadialWidget == RadialWidgetHit.INSTANCES) Color.WHITE else illusBlue
+        }
+
+        // 1. Instances widget (right side circle with crisp up/down double arrows — matching Illustrator 00:13)
+        val ix = wp.instancesX + 18f * invScale
+        val iy = wp.instancesY
+        val ir = 13f * invScale * if (activeRadialWidget == RadialWidgetHit.INSTANCES) 1.15f else 1f
+        canvas.drawCircle(ix, iy, ir, if (activeRadialWidget == RadialWidgetHit.INSTANCES) wActiveFill else wFill)
+        canvas.drawCircle(ix, iy, ir, wStroke)
+        val ah = 5.5f * invScale
+        val aw = 3.2f * invScale
+        // Vertical stem + top/bottom chevrons
+        canvas.drawLine(ix, iy - ah, ix, iy + ah, arrowPaint)
+        canvas.drawLine(ix - aw, iy - ah + aw, ix, iy - ah, arrowPaint)
+        canvas.drawLine(ix + aw, iy - ah + aw, ix, iy - ah, arrowPaint)
+        canvas.drawLine(ix - aw, iy + ah - aw, ix, iy + ah, arrowPaint)
+        canvas.drawLine(ix + aw, iy + ah - aw, ix, iy + ah, arrowPaint)
+
+        // 2. Radius dot handle (top of orbit ring)
+        val rr = 8.5f * invScale * if (activeRadialWidget == RadialWidgetHit.RADIUS) 1.25f else 1f
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, if (activeRadialWidget == RadialWidgetHit.RADIUS) wActiveFill else wFill)
+        canvas.drawCircle(wp.radiusX, wp.radiusY, rr, wStroke)
+
+        // 3. Arc Sweep splitter wedges (bottom when closed, start/end of gap when open — matching 00:15-00:17)
+        val wedgeOff = if (radCfg.isFullCircle()) 8f * invScale else 0f
+        fun drawWedge(wx: Float, wy: Float, active: Boolean) {
+            val wr = 7.5f * invScale * if (active) 1.25f else 1f
+            val path = Path().apply {
+                moveTo(wx, wy - wr)
+                lineTo(wx + wr, wy + wr * 0.85f)
+                lineTo(wx - wr, wy + wr * 0.85f)
+                close()
+            }
+            canvas.drawPath(path, if (active) wActiveFill else wFill)
+            canvas.drawPath(path, wStroke)
+        }
+        drawWedge(wp.sweepStartX - wedgeOff, wp.sweepStartY, activeRadialWidget == RadialWidgetHit.SWEEP_START)
+        drawWedge(wp.sweepEndX + wedgeOff, wp.sweepEndY, activeRadialWidget == RadialWidgetHit.SWEEP_END)
+
+        // Live floating tooltip badge when dragging any radial widget
+        if (activeRadialWidget != RadialWidgetHit.NONE) {
+            val badgeText = when (activeRadialWidget) {
+                RadialWidgetHit.INSTANCES -> "Instances: ${radCfg.normalizedInstances()}"
+                RadialWidgetHit.RADIUS -> "R: ${radCfg.normalizedRadius().roundToInt()} px"
+                RadialWidgetHit.SWEEP_START, RadialWidgetHit.SWEEP_END ->
+                    "R: ${radCfg.normalizedRadius().roundToInt()} px  A: ${String.format(java.util.Locale.US, "%.1f", radCfg.normalizedSweepDeg())}°"
+                else -> ""
+            }
+            val bx = when (activeRadialWidget) {
+                RadialWidgetHit.INSTANCES -> ix + 24f * invScale
+                RadialWidgetHit.RADIUS -> wp.radiusX
+                else -> (wp.sweepStartX + wp.sweepEndX) * 0.5f
+            }
+            val by = when (activeRadialWidget) {
+                RadialWidgetHit.INSTANCES -> iy
+                RadialWidgetHit.RADIUS -> wp.radiusY - 26f * invScale
+                else -> max(wp.sweepStartY, wp.sweepEndY) + 28f * invScale
+            }
+            val txtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 12f * invScale
+                isFakeBoldText = true
+                textAlign = if (activeRadialWidget == RadialWidgetHit.INSTANCES) Paint.Align.LEFT else Paint.Align.CENTER
+            }
+            val tw = txtPaint.measureText(badgeText)
+            val padH = 9f * invScale
+            val padV = 6f * invScale
+            val pillL = if (activeRadialWidget == RadialWidgetHit.INSTANCES) bx - padH else bx - tw * 0.5f - padH
+            val pillR = if (activeRadialWidget == RadialWidgetHit.INSTANCES) bx + tw + padH else bx + tw * 0.5f + padH
+            val pillRect = RectF(pillL, by - 10f * invScale - padV, pillR, by + 6f * invScale + padV)
+            val pillBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 26, 28, 34) }
+            canvas.drawRoundRect(pillRect, 6f * invScale, 6f * invScale, pillBg)
+            canvas.drawText(badgeText, bx, by + 2f * invScale, txtPaint)
+        }
+    }
 
     canvas.restore()
 

@@ -11,6 +11,18 @@ internal fun CanvasStageView.handleSelectActionUp(event: MotionEvent): Boolean {
     val tappedMultiId = pendingMultiTapSingleId
     pendingMultiTapSingleId = null
     cancelPendingContextMenu()
+    if (dragMode == DragMode.RADIAL_WIDGET) {
+        dragMode = DragMode.NONE
+        activeRadialWidget = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE
+        radialWidgetOrigLayer = null
+        RenderCacheManager.isInteractiveDrag = false
+        if (dragSnapshotSent) {
+            onTransformEnd?.invoke()
+            dragSnapshotSent = false
+        }
+        postInvalidateOnAnimation()
+        return true
+    }
     if (dragMode == DragMode.MARQUEE) {
         val finalRect = marqueeRect
         marqueeRect = null

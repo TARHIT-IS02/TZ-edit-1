@@ -891,8 +891,9 @@ class BottomStripController(
                             "shape_paste_svg" -> addStripAction(R.drawable.ic_paste, entry.label) { callbacks.openPasteSvgDialog() }
                             "img_bezier" -> addStripAction(R.drawable.ic_bezier, entry.label) { callbacks.startNewBezier() }
                             "img_arrow" -> addStripAction(R.drawable.ic_arrow_tool, entry.label) {
-                                val proj = callbacks.getProject()
-                                val ab = proj.activeArtboard()
+                                val prevProj = callbacks.getProject()
+                                val prevSelId = callbacks.getSelectedLayer()?.id
+                                val ab = prevProj.activeArtboard()
                                 callbacks.addLayer(
                                     ArrowLayer(
                                         id = "arrow_${System.currentTimeMillis()}_${MediaImportHelper.nextSequenceId()}",
@@ -900,6 +901,12 @@ class BottomStripController(
                                         x = ab.x + ab.width / 2f,
                                         y = ab.y + ab.height / 2f
                                     )
+                                )
+                                optionExpandController.openTool(
+                                    "arrow_edit",
+                                    "Arrow Style",
+                                    snapshotOverride = prevProj,
+                                    selectedIdOverride = prevSelId
                                 )
                             }
                         }

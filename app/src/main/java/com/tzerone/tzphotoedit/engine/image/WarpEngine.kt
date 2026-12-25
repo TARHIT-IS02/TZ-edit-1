@@ -466,7 +466,7 @@ object WarpEngine {
                 val scaledGrid = session.gridPts.map { p ->
                     PointF((p.x - r.left) * sx, (p.y - r.top) * sy)
                 }
-                renderPaperMesh(hiSrc, outBmp, scaledGrid)
+                renderPaperMesh(hiSrc, outBmp, scaledGrid, subPerCell = 16)
                 return outBmp
             } catch (_: OutOfMemoryError) {
                 if (outBmp != null && !outBmp.isRecycled) outBmp.recycle()
@@ -653,7 +653,9 @@ object WarpEngine {
         val bmpH = session.bmpH
         val invX = session.invX
         val invY = session.invY
-        val useOrig = session.sampleFromOrigSrc && session.origSrcPixels.isNotEmpty()
+        // Interactive 120Hz drag samples the L2/L3-cache-friendly brushSrcPixels buffer;
+        // settled release/commit (useBicubic=true) samples untouched native 4096px origSrcPixels.
+        val useOrig = useBicubic && session.sampleFromOrigSrc && session.origSrcPixels.isNotEmpty()
         val imgRect = session.origRectInBmp
         val imgW = imgRect.width().coerceAtLeast(1f)
         val imgH = imgRect.height().coerceAtLeast(1f)
@@ -694,20 +696,26 @@ object WarpEngine {
                 }
             }
         }
-        bmp.setPixels(outBuf, 0, rw, sx, sy, rw, rh)
+        synchronized(session) { if (!bmp.isRecycled) bmp.setPixels(outBuf, 0, rw, sx, sy, rw, rh) }
     }
 
     fun refineDirtyRegionBicubic(session: WarpSession) {
-        if (!session.needsBicubicRefine) return
-        val sx = session.dirtyMinX.coerceIn(0, session.bmpW)
-        val sy = session.dirtyMinY.coerceIn(0, session.bmpH)
-        val ex = session.dirtyMaxX.coerceIn(0, session.bmpW)
-        val ey = session.dirtyMaxY.coerceIn(0, session.bmpH)
-        session.dirtyMinX = Int.MAX_VALUE
-        session.dirtyMinY = Int.MAX_VALUE
-        session.dirtyMaxX = -1
-        session.dirtyMaxY = -1
-        session.needsBicubicRefine = false
+        val sx: Int
+        val sy: Int
+        val ex: Int
+        val ey: Int
+        synchronized(session) {
+            if (!session.needsBicubicRefine) return
+            sx = session.dirtyMinX.coerceIn(0, session.bmpW)
+            sy = session.dirtyMinY.coerceIn(0, session.bmpH)
+            ex = session.dirtyMaxX.coerceIn(0, session.bmpW)
+            ey = session.dirtyMaxY.coerceIn(0, session.bmpH)
+            session.dirtyMinX = Int.MAX_VALUE
+            session.dirtyMinY = Int.MAX_VALUE
+            session.dirtyMaxX = -1
+            session.dirtyMaxY = -1
+            session.needsBicubicRefine = false
+        }
         val rw = ex - sx
         val rh = ey - sy
         if (rw >= 1 && rh >= 1) {
@@ -731,7 +739,7 @@ object WarpEngine {
         val dist = hypot(bx - ax, by - ay)
         if (dist < 0.5f) return
         val step = max(2.0f, r * 0.34f)
-        val n = min(if (interactive) 4 else 10, max(1, ceil(dist / step).toInt()))
+        val n = min(if (interactive) 6 else 12, max(1, ceil(dist / step).toInt()))
         val dx = (bx - ax) / n
         val dy = (by - ay) / n
         val k = max(0.05f, strengthPct.coerceIn(5, 100) / 100f)

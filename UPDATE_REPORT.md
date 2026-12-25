@@ -1,4 +1,78 @@
+## Round 35 — Adobe Illustrator-Style Live Radial Repeat (Rotate Copy) — 2026-12-25 22:09:20 +06:00
+- **No-Group Single Live Object (`EffectConfigs.kt`, `LayerModels.kt`, `RadialRepeatMath.kt`):** Replaced the old Group-based copy workflow with a native `RadialRepeatConfig` stored directly on `ShapeLayer`, `TextLayer`, and `ImageLayer` (no `LayerGroup` created). Entire radial pattern stays inside **one single bounding box** and remains permanently editable.
+- **JSON Persistence (`ProjectJsonHelpers.kt`, `ProjectJsonSerializer.kt`, `ProjectJsonDeserializer.kt`):** Added `"radRep"` JSON serialization/deserialization so live Radial Repeat settings survive project save/reload.
+- **120 FPS Zero-Lag Matrix Rendering (`TzPhotoEditRenderer.kt`, `LayerTransformMath.kt`):** `PixelLabRenderer.renderLayer` renders the single base layer once (reusing the cached bitmap across all instances) and draws `2..72` copies via pure hardware `canvas.save() / translate / rotate / restore()` transforms. `computeLayerLocalVisualBounds` wraps the full radial pattern in one bounding box.
+- **On-Canvas Illustrator Widgets (`SelectionAndHandleOverlays.kt`, `CanvasStageView.kt`, `StageOverlayRenderer.kt`, `StageCanvasDrawPass.kt`, `StageSelectTouchDown.kt`, `StageSelectTouchMove.kt`, `StageSelectTouchUp.kt`):**
+  - Crisp blue circular orbit guide (`#1E88E5`) with dashed gap arc when `sweepAngleDeg < 360°`.
+  - Right-side **Instances (`↕`) circle handle** — drag up/down to adjust copy count live (`2..72`) with `Instances: N` badge.
+  - Top **Radius dot handle** (plus direct orbit ring dragging) — adjust radius live with `R: X px` badge.
+  - Bottom/gap **Arc Sweep wedge splitters** — drag to open/close partial arc (`15°..360°`) with `R: X px  A: Y.Z°` badge.
+  - VSync-synced `postInvalidateOnAnimation()` during drag for 120 FPS smoothness.
+- **Always-Editable Panel (`RotateCopyTool.kt`):** Auto-enables live Radial Repeat (`8` instances, `360°`, smart radius) on fresh layers, reloads exact live parameters whenever re-opened on an existing Radial Repeat layer, includes quick presets (`6, 8, 12, 16, 24`), `instances`, `radius`, `arc angle`, `start angle`, `Rotate copies radially` toggle, `Full 360°`, optional `Release` (break to separate layers), and `Off`/`Reset`.
+
 # UPDATE_REPORT
+
+## রাউন্ড ৩৪ আপডেট — `2026-12-25 21:27:14 +06:00`
+
+### Warp টুল: 120 FPS স্মুথ ব্রাশ, জিরো-ভ্যানিশ Apply ও লসলেস অরিজিনাল কোয়ালিটি
+1. **Apply চাপলে ইমেজ গায়েব/ফ্ল্যাশ ফিক্স (`StageWarpSession.kt`):**
+   - আগে `commitWarpAsyncImpl` ব্যাকগ্রাউন্ডে সেভ শুরু করার **আগেই** `warpSession = null` ও `toolMode = NORMAL` করে দিত—ফলে সেভ হওয়া পর্যন্ত ছবি গায়েব/পুরনো অবস্থায় ফ্ল্যাশ করত।
+   - এখন সেভ চলাকালীন শুধু গ্রিড/ব্রাশ ওভারলে হাইড হবে এবং লাইভ ওয়ার্পড প্রিভিউ (`workBmp`) স্ক্রিনে দৃশ্যমান থাকবে; ব্যাকগ্রাউন্ডে লসলেস `WEBP_LOSSLESS` (`quality = 100`) সেভ হয়ে নতুন লেয়ার URI বসানো (`onComplete`) **শেষ হওয়ার পরেই** সেশন বন্ধ ও মেমোরি রিসাইকেল করা হবে।
+   - `trimAndMeasureResult` সরাসরি পূর্ণ `4096px` `origSrcPixels` থেকে রেন্ডার করলে অপ্রয়োজনীয় ডাবল `refineDirtyRegionBicubic` স্কিপ করে Apply গতি উল্লেখযোগ্যভাবে বাড়ানো হয়েছে।
+
+2. **120 FPS সুপার-স্মুথ ব্রাশ ও ল্যাগ-মুক্ত রিস্যাম্পলিং (`WarpEngine.kt`, `StageArtboardAndCropTouch.kt`):**
+   - ব্রাশ ড্র্যাগ চলাকালীন (`useBicubic == false`) বিশাল `4096×4096` `origSrcPixels` ক্যাশ-থ্র্যাশ না করে CPU L2/L3 ক্যাশ-ফ্রেন্ডলি `brushSrcPixels` বাফার থেকে দ্রুত স্যাম্পলিং করা হচ্ছে।
+   - আঙুল ছাড়া (`ACTION_UP`) ও `Apply`-এর সময় সম্পূর্ণ **অক্ষত `4096px` `origSrcPixels`** থেকে **Catmull-Rom Bicubic** ইন্টারপোলেশন ও `WEBP_LOSSLESS` (`quality = 100`) দিয়ে রেন্ডার করা হয়—ফলে ১% কোয়ালিটিও লুজ হবে না।
+   - `synchronized(session)` যুক্ত করে ব্যাকগ্রাউন্ড রিফাইন ও UI ড্র্যাগের রেস-কন্ডিশন দূর করা হয়েছে।
+   - দ্রুত ব্রাশ ফ্লিকে সাব-স্টেপ `4` → **`6`** (সেটেলডে `12`), মাইক্রো-জিটার স্কিপ (`moveDist >= 0.35f`), এবং VSync-সিঙ্কড **`postInvalidateOnAnimation()`** যুক্ত করা হয়েছে।
+
+3. **Paper Warp হাই-রেজোলিউশন স্মুথনেস (`WarpEngine.kt`):**
+   - ফাইনাল কমিটে `renderPaperMesh`-এর `subPerCell` `8` → **`16`** করা হয়েছে, যাতে বাঁকানো শেপে কোনো কৌণিক বা ফ্যাসেটেড এজ না থাকে।
+
+---
+
+## রাউন্ড ৩৩ আপডেট — `2026-12-25 21:19:39 +06:00`
+
+1. **নতুন Strikethrough (`S`) আইকন (`res/drawable/ic_text_strikethrough.xml`):**
+   - পুরনো অসামঞ্জস্যপূর্ণ `S` আইকনটি বাদ দিয়ে `B`, `I`, `U`-এর সাথে মিল রেখে পরিষ্কার, ব্যালান্সড ও প্রফেশনাল কার্ভড **`S` + horizontal strike** আইকন যুক্ত করা হয়েছে (`strokeWidth="2.1"`, rounded caps/joins)।
+
+2. **3D টেক্সট / 3D ইফেক্টের ডিফল্ট অ্যাঙ্গেল `90°` (`EffectConfigs.kt`):**
+   - `ThreeDConfig`-এর ডিফল্ট `angle` (`135` → **`90`**) এবং `lightAngle` (`45` → **`90`**) সেট করা হয়েছে।
+
+3. **টুল ওপেন করলে অটো-এনাবল ও ডাইনামিক `"Enabled : "` / `"Disabled : "` লেবেল (`ToolPanelShell.kt`, `OptionExpandController.kt`):**
+   - `addEnabledSection`-এ `pendingAutoEnableOnToolOpen` যুক্ত করা হয়েছে, ফলে কোনো টগল-ভিত্তিক টুলে ক্লিক করলেই সেটি স্বয়ংক্রিয়ভাবে **Enabled** হয়ে যাবে (তবে Reset বা ম্যানুয়ালি Off করলে **Disabled** অবস্থাতেই থাকবে)।
+   - টগল **ON** থাকলে স্পষ্ট বোল্ড **`Enabled : `** এবং **OFF** থাকলে **`Disabled : `** লেবেল দেখাবে।
+
+4. **Select Artboard সিমেট্রিক্যাল ও সেন্টারড লেআউট (`VectorBooleanTools.kt`):**
+   - `bg_select_artboard`-এ `centerVertically = true` সেট করা হয়েছে এবং স্ট্যাটাস লাইনটি (`statusTv`) `Gravity.CENTER`-এ আনা হয়েছে।
+   - ৫টি বা তার কম কার্ড থাকলে পুরো প্যানেলের প্রস্থে সমান ওজন (`0dp`, `weight = 1f`, `64dp` উচ্চতা) দিয়ে এক সারিতে সম্পূর্ণ সিমেট্রিক্যালভাবে ফিট করা হয়েছে; বেশি আর্টবোর্ড থাকলে স্মুথ হরিজন্টাল স্ক্রল চালু থাকবে।
+
+5. **Arrow টুলে অটো এডিট প্যানেল (`BottomStripController.kt`):**
+   - `Shape` ট্যাবের **Arrow** (`img_arrow`) বাটনে ট্যাপ করলে নতুন `ArrowLayer` যোগ হওয়ার সাথে সাথেই **`arrow_edit` ("Arrow Style")** এডিট প্যানেল স্বয়ংক্রিয়ভাবে ওপেন হবে (`snapshotOverride` ও `selectedIdOverride` সহ)।
+   - **Check (`✓`)** চাপলে Arrow-টি সংরক্ষিত থাকবে এবং **Close (`✕`)** চাপলে সেশনে যোগ করা নতুন Arrow-টি স্বয়ংক্রিয়ভাবে মুছে যাবে।
+
+---
+
+## রাউন্ড ৩২ আপডেট — `2026-12-25 21:11:12 +06:00`
+
+### Locked Layer সিলেকশন ও বাউন্ডিং বক্স প্রদর্শন
+- **`app/src/main/java/com/tzerone/tzphotoedit/engine/math/LayerTransformMath.kt`:**
+  - `shouldShowArtboardSelection(hidden, locked)` আপডেট করে `!hidden` করা হয়েছে। ফলে **Layers প্যানেল** থেকে কোনো লকড লেয়ার সিলেক্ট করলে আর্টবোর্ডে তার নরমাল বাউন্ডিং বক্স পরিষ্কারভাবে প্রদর্শিত হবে এবং Layers প্যানেল বন্ধ করার পরেও তা দেখা যাবে।
+  - `isLayerSelectableOnArtboard(hidden, locked)` আগের মতোই `!hidden && !locked` রাখা হয়েছে—ফলে আর্টবোর্ডের ওপর সরাসরি ট্যাপ করে লকড লেয়ার সিলেক্ট, ড্র্যাগ বা এডিট করা যাবে না, আর ফাঁকা জায়গায় ট্যাপ করলে সিলেকশন ও বাউন্ডিং বক্স সাথে সাথে বন্ধ/ডিসিলেক্ট হয়ে যাবে।
+- **`app/src/test/java/com/tzerone/tzphotoedit/engine/LayerCopyAndLockTest.kt`:**
+  - `shouldShowArtboardSelection(hidden = false, locked = true)` অ্যাসার্শনটি `assertTrue` এ আপডেট করা হয়েছে।
+
+---
+
+## রাউন্ড ৩১ আপডেট — `2026-12-25 21:05:40 +06:00`
+
+### Text → Font Style (`B`, `I`, `U`, `S`) টুল লেআউট রিডিজাইন
+- **`app/src/main/java/com/tzerone/tzphotoedit/ui/tools/text/TextFormattingTools.kt`:**
+  - আগের ২×২ (`row1`, `row2`) বড় ৪টি বক্সের পরিবর্তে এখন পজিশন টুলের (`buildPositionToolUi`) মতো **একটি সিঙ্গেল হরিজন্টাল রো-তে ৪টি সমান, কমপ্যাক্ট ও সিমেট্রিক্যাল বাটন** (`B`, `I`, `U`, `S`) বসানো হয়েছে।
+  - `centerVertically = true` থাকায় পুরো সারিটি প্যানেলের ঠিক **মাঝখানে (vertical middle)** ভাসমান ও ব্যালান্সড অবস্থায় প্রদর্শিত হবে।
+  - প্রতিটি কার্ডের উচ্চতা `62dp`, আইকন সাইজ `26dp`, ও `forceDarkCardWhiteIcon = true` দিয়ে প্রদত্ত রেফারেন্স ডিজাইনের মতো ক্লিন ও প্রফেশনাল লুক দেওয়া হয়েছে (ডানদিকের `✓`, `↻`, `✕` প্যানেলের সাথে সম্পূর্ণ সামঞ্জস্যপূর্ণ)।
+
+---
 
 ## রাউন্ড ৩০ আপডেট — `2026-12-25 20:34:56 +06:00`
 

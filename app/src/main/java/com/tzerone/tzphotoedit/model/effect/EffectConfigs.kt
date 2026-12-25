@@ -181,13 +181,13 @@ data class ThreeDConfig(
     val viewMode: ThreeDViewMode = ThreeDViewMode.PERSPECTIVE,
     val depth: Int = 14,
     val darken: Int = 45,
-    val angle: Int = 135,
+    val angle: Int = 90,
     val colorAuto: Boolean = true,
     val fillType: FillType = FillType.COLOR,
     val color: Int = Color.parseColor("#1E293B"),
     val gradient: GradientFill = GradientFill(),
     val simulateLighting: Boolean = false,
-    val lightAngle: Int = 45,
+    val lightAngle: Int = 90,
     val lightIntensity: Int = 60
 )
 
@@ -593,3 +593,45 @@ data class DrawingStroke(
     val seed: Int = 1
 )
 
+/**
+ * Adobe Illustrator-style live Radial Repeat (Rotate Copy) configuration.
+ * Stored directly on a single CanvasLayer (no Group container required), so
+ * the entire radial pattern lives inside one bounding box and remains editable.
+ */
+data class RadialRepeatConfig(
+    val enabled: Boolean = false,
+    val instances: Int = 8,
+    val radius: Float = 140f,
+    val sweepAngleDeg: Float = 360f,
+    val startAngleDeg: Float = -90f,
+    val rotateItems: Boolean = true,
+    val centerOffsetX: Float = 0f,
+    val centerOffsetY: Float = 0f
+) {
+    fun isActive(): Boolean = enabled && instances >= 2
+
+    fun normalizedInstances(): Int = instances.coerceIn(2, 72)
+
+    fun normalizedRadius(): Float = radius.coerceIn(12f, 800f)
+
+    fun normalizedSweepDeg(): Float = sweepAngleDeg.coerceIn(15f, 360f)
+
+    fun isFullCircle(): Boolean = normalizedSweepDeg() >= 359.5f
+
+    companion object {
+        fun defaultForLayerSize(w: Float, h: Float): RadialRepeatConfig {
+            val baseDim = maxOf(w, h).coerceAtLeast(48f)
+            val defaultR = (baseDim * 0.85f).coerceIn(60f, 320f)
+            return RadialRepeatConfig(
+                enabled = true,
+                instances = 8,
+                radius = defaultR,
+                sweepAngleDeg = 360f,
+                startAngleDeg = -90f,
+                rotateItems = true,
+                centerOffsetX = 0f,
+                centerOffsetY = 0f
+            )
+        }
+    }
+}

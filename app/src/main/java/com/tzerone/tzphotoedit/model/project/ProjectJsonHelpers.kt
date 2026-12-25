@@ -787,3 +787,27 @@ internal fun parseBackgroundFromJson(obj: JSONObject): BackgroundState {
     )
 }
 
+internal fun radialRepeatToJson(r: RadialRepeatConfig): JSONObject = JSONObject().apply {
+    put("en", r.enabled)
+    put("n", r.instances)
+    put("rad", r.radius.toDouble())
+    put("swp", r.sweepAngleDeg.toDouble())
+    put("st", r.startAngleDeg.toDouble())
+    put("rot", r.rotateItems)
+    put("cx", r.centerOffsetX.toDouble())
+    put("cy", r.centerOffsetY.toDouble())
+}
+
+internal fun jsonToRadialRepeat(obj: JSONObject?): RadialRepeatConfig {
+    if (obj == null) return RadialRepeatConfig()
+    return RadialRepeatConfig(
+        enabled = obj.optBoolean("en", false),
+        instances = obj.optInt("n", 8).coerceIn(2, 72),
+        radius = obj.optDouble("rad", 140.0).toFloat().coerceIn(12f, 800f),
+        sweepAngleDeg = obj.optDouble("swp", 360.0).toFloat().coerceIn(15f, 360f),
+        startAngleDeg = obj.optDouble("st", -90.0).toFloat(),
+        rotateItems = obj.optBoolean("rot", true),
+        centerOffsetX = obj.optDouble("cx", 0.0).toFloat(),
+        centerOffsetY = obj.optDouble("cy", 0.0).toFloat()
+    )
+}

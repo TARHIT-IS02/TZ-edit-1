@@ -213,6 +213,10 @@ object LayerTransformMath {
         layer: com.tzerone.tzphotoedit.model.CanvasLayer,
         extraBoxPadPx: Float = 0f
     ): LocalBoxBounds {
+        val radCfg = layer.radialRepeatConfig()
+        if (radCfg.isActive()) {
+            return RadialRepeatMath.computeLocalRepeatBounds(layer, radCfg, extraBoxPadPx)
+        }
         val hw = layer.width / 2f + extraBoxPadPx
         val hh = layer.height / 2f + extraBoxPadPx
         var boxL = -hw
@@ -456,7 +460,7 @@ object LayerTransformMath {
 
     fun isLayerSelectableOnArtboard(hidden: Boolean, locked: Boolean): Boolean = !hidden && !locked
 
-    fun shouldShowArtboardSelection(hidden: Boolean, locked: Boolean): Boolean = !hidden && !locked
+    fun shouldShowArtboardSelection(hidden: Boolean, locked: Boolean): Boolean = !hidden
 
     data class AxisSnapResult(
         val snappedCenter: Float,

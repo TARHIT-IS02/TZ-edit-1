@@ -210,6 +210,7 @@ internal fun ProjectState.toJsonImpl(): JSONObject {
                 lj.put("pPts", pointsToJson(l.perspectivePoints))
                 if (l.gradientCrop.enabled) lj.put("gCrop", gradCropToJson(l.gradientCrop))
                 if (l.realisticShadow.enabled) lj.put("rSh", realisticShadowToJson(l.realisticShadow))
+                if (l.radialRepeat.enabled) lj.put("radRep", radialRepeatToJson(l.radialRepeat))
             }
             is ShapeLayer -> {
                 lj.put("kind", "shape")
@@ -283,6 +284,7 @@ internal fun ProjectState.toJsonImpl(): JSONObject {
                 }
                 if (l.gradientCrop.enabled) lj.put("gCrop", gradCropToJson(l.gradientCrop))
                 if (l.realisticShadow.enabled) lj.put("rSh", realisticShadowToJson(l.realisticShadow))
+                if (l.radialRepeat.enabled) lj.put("radRep", radialRepeatToJson(l.radialRepeat))
             }
             is BezierLayer -> {
                 lj.put("kind", "bezier")
@@ -432,6 +434,7 @@ internal fun ProjectState.toJsonImpl(): JSONObject {
                 }
                 if (l.gradientCrop.enabled) lj.put("gCrop", gradCropToJson(l.gradientCrop))
                 if (l.realisticShadow.enabled) lj.put("rSh", realisticShadowToJson(l.realisticShadow))
+                if (l.radialRepeat.enabled) lj.put("radRep", radialRepeatToJson(l.radialRepeat))
             }
             is DrawingLayer -> {
                 lj.put("kind", "drawing")

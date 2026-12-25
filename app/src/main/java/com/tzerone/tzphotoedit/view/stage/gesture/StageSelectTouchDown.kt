@@ -2,6 +2,9 @@ package com.tzerone.tzphotoedit.view
 
 import android.view.MotionEvent
 import com.tzerone.tzphotoedit.engine.LayerTransformMath
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit
+import com.tzerone.tzphotoedit.engine.radialRepeatConfig
 import com.tzerone.tzphotoedit.engine.MultiSelectAndArtboardMath
 import com.tzerone.tzphotoedit.model.TextLayer
 import kotlin.math.PI
@@ -124,6 +127,25 @@ internal fun CanvasStageView.handleSelectActionDown(event: MotionEvent, px: Floa
         }
     } else null
     if (sel != null) {
+        val radCfg = sel.radialRepeatConfig()
+        if (radCfg.isActive()) {
+            val vbRad = LayerTransformMath.computeLayerLocalVisualBounds(sel)
+            val wHit = RadialRepeatMath.hitTestWidget(sel, radCfg, vbRad, px, py, 1f / baseScale.coerceAtLeast(0.05f))
+            if (wHit != RadialWidgetHit.NONE) {
+                activeRadialWidget = wHit
+                dragMode = DragMode.RADIAL_WIDGET
+                radialWidgetStartInstances = radCfg.normalizedInstances()
+                radialWidgetStartRadius = radCfg.normalizedRadius()
+                radialWidgetStartAngleDeg = radCfg.startAngleDeg
+                radialWidgetStartSweepDeg = radCfg.normalizedSweepDeg()
+                radialWidgetStartEndDeg = radCfg.startAngleDeg + radCfg.normalizedSweepDeg()
+                radialWidgetOrigLayer = sel
+                origLayerX = sel.x
+                origLayerY = sel.y
+                postInvalidateOnAnimation()
+                return true
+            }
+        }
         val hitHandleEnum = resolveHandleHitEnum(sel, px, py)
         val handleDragMode = handleHitToDragMode(hitHandleEnum)
         if (handleDragMode != DragMode.NONE) {

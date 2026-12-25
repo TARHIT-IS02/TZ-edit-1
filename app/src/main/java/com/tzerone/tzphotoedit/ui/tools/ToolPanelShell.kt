@@ -546,12 +546,19 @@ internal fun ToolPanelHost.addLightAngleControl(
     parent.addView(dialRow)
 }
 
+internal var pendingAutoEnableOnToolOpen: Boolean = false
+
 internal fun ToolPanelHost.addEnabledSection(
     parent: LinearLayout,
     initialEnabled: Boolean,
     onToggle: (Boolean) -> Unit
 ): LinearLayout {
     val d = isDark()
+    val shouldAutoEnable = pendingAutoEnableOnToolOpen && !initialEnabled
+    if (pendingAutoEnableOnToolOpen) {
+        pendingAutoEnableOnToolOpen = false
+    }
+    val effectiveInitial = initialEnabled || shouldAutoEnable
     val headerRow = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER
@@ -564,19 +571,20 @@ internal fun ToolPanelHost.addEnabledSection(
         setPadding(dp(2), 0, dp(2), 0)
     }
     val label = TextView(context).apply {
-        text = "Enabled : "
+        text = if (effectiveInitial) "Enabled : " else "Disabled : "
         textSize = 13f
-        setTextColor(ThemeManager.textSecondary(d))
+        typeface = if (effectiveInitial) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        setTextColor(if (effectiveInitial) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
     }
     val contentBox = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         isClickable = true
         isSoundEffectsEnabled = false
         visibility = View.VISIBLE
-        alpha = if (initialEnabled) 1f else 0.58f
+        alpha = if (effectiveInitial) 1f else 0.58f
     }
     val sw = SwitchMaterial(context).apply {
-        isChecked = initialEnabled
+        isChecked = effectiveInitial
         minWidth = 0
         minimumWidth = 0
         minHeight = 0
@@ -587,10 +595,20 @@ internal fun ToolPanelHost.addEnabledSection(
         )
         ThemeManager.applySwitchTheme(this, d)
         setOnCheckedChangeListener { _, isChecked ->
+            label.text = if (isChecked) "Enabled : " else "Disabled : "
+            label.typeface = if (isChecked) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            label.setTextColor(if (isChecked) ThemeManager.textPrimary(d) else ThemeManager.textSecondary(d))
             contentBox.visibility = View.VISIBLE
             contentBox.alpha = if (isChecked) 1f else 0.58f
             onToggle(isChecked)
             pinnedSlotMap[parent]?.scroll?.let { sc -> sc.post { sc.updateScrollability() } }
+        }
+    }
+    if (shouldAutoEnable) {
+        parent.post {
+            if (sw.isChecked) {
+                onToggle(true)
+            }
         }
     }
     headerRow.addView(label)

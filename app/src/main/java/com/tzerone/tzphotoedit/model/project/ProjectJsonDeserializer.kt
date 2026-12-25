@@ -175,7 +175,8 @@ internal fun ProjectState.Companion.fromJsonImpl(obj: JSONObject): ProjectState 
                         perspectiveEnabled = lj.optBoolean("pEn", false),
                         perspectivePoints = if (pPts.size == 4) pPts else defaultPerspective(),
                         gradientCrop = jsonToGradCrop(lj.optJSONObject("gCrop")),
-                        realisticShadow = jsonToRealisticShadow(lj.optJSONObject("rSh"))
+                        realisticShadow = jsonToRealisticShadow(lj.optJSONObject("rSh")),
+                        radialRepeat = jsonToRadialRepeat(lj.optJSONObject("radRep"))
                     )
                 )
             }
@@ -247,7 +248,8 @@ internal fun ProjectState.Companion.fromJsonImpl(obj: JSONObject): ProjectState 
                             )
                         },
                         gradientCrop = jsonToGradCrop(lj.optJSONObject("gCrop")),
-                        realisticShadow = jsonToRealisticShadow(lj.optJSONObject("rSh"))
+                        realisticShadow = jsonToRealisticShadow(lj.optJSONObject("rSh")),
+                        radialRepeat = jsonToRadialRepeat(lj.optJSONObject("radRep"))
                     )
                 )
             }
@@ -377,7 +379,8 @@ internal fun ProjectState.Companion.fromJsonImpl(obj: JSONObject): ProjectState 
                         cropFlipH = lj.optBoolean("cropFH", false),
                         cropFlipV = lj.optBoolean("cropFV", false),
                         gradientCrop = jsonToGradCrop(lj.optJSONObject("gCrop")),
-                        realisticShadow = jsonToRealisticShadow(lj.optJSONObject("rSh"))
+                        realisticShadow = jsonToRealisticShadow(lj.optJSONObject("rSh")),
+                        radialRepeat = jsonToRadialRepeat(lj.optJSONObject("radRep"))
                     )
                 )
             }

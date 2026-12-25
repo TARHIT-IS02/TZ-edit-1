@@ -4,6 +4,10 @@ import android.graphics.RectF
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import com.tzerone.tzphotoedit.engine.LayerTransformMath
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit
+import com.tzerone.tzphotoedit.engine.radialRepeatConfig
+import com.tzerone.tzphotoedit.engine.withRadialRepeat
 import com.tzerone.tzphotoedit.engine.MultiSelectAndArtboardMath
 import com.tzerone.tzphotoedit.engine.PixelLabRenderer
 import com.tzerone.tzphotoedit.engine.RenderCacheManager
@@ -41,6 +45,55 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
             invalidate()
             return true
         }
+    }
+    if (dragMode == DragMode.RADIAL_WIDGET && activeRadialWidget != RadialWidgetHit.NONE) {
+        val baseLayer = radialWidgetOrigLayer ?: return true
+        val curCfg = baseLayer.radialRepeatConfig()
+        if (!curCfg.isActive()) return true
+        if (!dragSnapshotSent) {
+            dragSnapshotSent = true
+            RenderCacheManager.isInteractiveDrag = true
+        }
+        val updatedCfg = when (activeRadialWidget) {
+            RadialWidgetHit.INSTANCES -> {
+                // Drag UP increases copy count, drag DOWN decreases copy count (matching Illustrator 00:13-00:14)
+                val dyDp = (touchStartViewY - event.y) / resources.displayMetrics.density.coerceAtLeast(1f)
+                val deltaCount = (dyDp / 14f).toInt()
+                val nextCount = (radialWidgetStartInstances + deltaCount).coerceIn(2, 72)
+                curCfg.copy(instances = nextCount)
+            }
+            RadialWidgetHit.RADIUS -> {
+                val (lx, ly) = RadialRepeatMath.worldToLocal(baseLayer, px, py)
+                val dist = hypot(lx - curCfg.centerOffsetX, ly - curCfg.centerOffsetY)
+                curCfg.copy(radius = dist.coerceIn(16f, 800f))
+            }
+            RadialWidgetHit.SWEEP_START -> {
+                val (lx, ly) = RadialRepeatMath.worldToLocal(baseLayer, px, py)
+                val touchAng = RadialRepeatMath.angleDegFromCenter(curCfg.centerOffsetX, curCfg.centerOffsetY, lx, ly)
+                val fixedEnd = if (radialWidgetStartSweepDeg >= 359.5f) 90f else radialWidgetStartEndDeg
+                var newSweep = RadialRepeatMath.normalizeAngleDeg(fixedEnd - touchAng)
+                if (newSweep < 15f) newSweep = 15f
+                if (newSweep > 356f) newSweep = 360f
+                val newStart = if (newSweep >= 359.5f) -90f else fixedEnd - newSweep
+                curCfg.copy(startAngleDeg = newStart, sweepAngleDeg = newSweep)
+            }
+            RadialWidgetHit.SWEEP_END -> {
+                val (lx, ly) = RadialRepeatMath.worldToLocal(baseLayer, px, py)
+                val touchAng = RadialRepeatMath.angleDegFromCenter(curCfg.centerOffsetX, curCfg.centerOffsetY, lx, ly)
+                val fixedStart = if (radialWidgetStartSweepDeg >= 359.5f) 90f else radialWidgetStartAngleDeg
+                var newSweep = RadialRepeatMath.normalizeAngleDeg(touchAng - fixedStart)
+                if (newSweep < 15f) newSweep = 15f
+                if (newSweep > 356f) newSweep = 360f
+                val newStart = if (newSweep >= 359.5f) -90f else fixedStart
+                curCfg.copy(startAngleDeg = newStart, sweepAngleDeg = newSweep)
+            }
+            RadialWidgetHit.NONE -> curCfg
+        }
+        val nextLayer = baseLayer.withRadialRepeat(updatedCfg)
+        project = project.copy(layers = project.layers.map { if (it.id == nextLayer.id) nextLayer else it })
+        onLayerTransform?.invoke(nextLayer)
+        postInvalidateOnAnimation()
+        return true
     }
     if (dragMode == DragMode.MARQUEE) {
         tempSelectableLayers.clear()

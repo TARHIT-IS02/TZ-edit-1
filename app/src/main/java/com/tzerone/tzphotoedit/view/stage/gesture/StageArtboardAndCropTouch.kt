@@ -616,26 +616,29 @@ internal fun CanvasStageView.handleWarpTouchImpl(event: MotionEvent, px: Float, 
             }
             MotionEvent.ACTION_MOVE -> {
                 val last = warpLastBmpPt ?: PointF(bx, by)
-                val bmpRadius = max(4f, (warpSize * 0.5f) * (bw / sess.paddedCanvasW.coerceAtLeast(1f)))
-                WarpEngine.warpBrushSegment(sess, last.x, last.y, bx, by, bmpRadius, warpStrength, interactive = true)
-                warpLastBmpPt = PointF(bx, by)
+                val moveDist = hypot(bx - last.x, by - last.y)
+                if (moveDist >= 0.35f) {
+                    val bmpRadius = max(4f, (warpSize * 0.5f) * (bw / sess.paddedCanvasW.coerceAtLeast(1f)))
+                    WarpEngine.warpBrushSegment(sess, last.x, last.y, bx, by, bmpRadius, warpStrength, interactive = true)
+                    warpLastBmpPt = PointF(bx, by)
+                    warpHasChanges = true
+                }
                 brushPinLabel = null
                 brushIndicatorPt = DrawPoint(px, py)
-                warpHasChanges = true
-                invalidate()
+                postInvalidateOnAnimation()
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 RenderCacheManager.setInteractiveDrag(false)
                 warpLastBmpPt = null
                 brushIndicatorPt = null
-                invalidate()
+                postInvalidateOnAnimation()
                 if (sess.needsBicubicRefine) {
                     val gen = warpJobGen.get()
                     RenderCacheManager.renderExecutor.execute {
                         try {
                             if (warpJobGen.get() == gen && warpSession === sess && !sess.workBmp.isRecycled) {
                                 WarpEngine.refineDirtyRegionBicubic(sess)
-                                RenderCacheManager.postMain { invalidate() }
+                                RenderCacheManager.postMain { postInvalidateOnAnimation() }
                             }
                         } catch (_: Throwable) {}
                     }

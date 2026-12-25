@@ -111,7 +111,8 @@ data class TextLayer(
         DrawPoint(0f, 0f), DrawPoint(1f, 0f), DrawPoint(1f, 1f), DrawPoint(0f, 1f)
     ),
     val gradientCrop: GradientCropConfig = GradientCropConfig(),
-    val realisticShadow: RealisticShadowConfig = RealisticShadowConfig()
+    val realisticShadow: RealisticShadowConfig = RealisticShadowConfig(),
+    val radialRepeat: RadialRepeatConfig = RadialRepeatConfig()
 ) : CanvasLayer() {
     fun effectiveFillColor(): Int = if (colorEnabled) color else Color.WHITE
 
@@ -173,7 +174,8 @@ data class ShapeLayer(
     ),
     val customVectorPath: SerializedVectorPath? = null,
     val gradientCrop: GradientCropConfig = GradientCropConfig(),
-    val realisticShadow: RealisticShadowConfig = RealisticShadowConfig()
+    val realisticShadow: RealisticShadowConfig = RealisticShadowConfig(),
+    val radialRepeat: RadialRepeatConfig = RadialRepeatConfig()
 ) : CanvasLayer() {
     fun effectiveFillColor(): Int = if (colorEnabled) color else 0xFFFFFFFF.toInt()
 
@@ -349,7 +351,8 @@ data class ImageLayer(
     val cropFlipH: Boolean = false,
     val cropFlipV: Boolean = false,
     val gradientCrop: GradientCropConfig = GradientCropConfig(),
-    val realisticShadow: RealisticShadowConfig = RealisticShadowConfig()
+    val realisticShadow: RealisticShadowConfig = RealisticShadowConfig(),
+    val radialRepeat: RadialRepeatConfig = RadialRepeatConfig()
 ) : CanvasLayer() {
     override fun copyBase(
         id: String, name: String, x: Float, y: Float, width: Float, height: Float,

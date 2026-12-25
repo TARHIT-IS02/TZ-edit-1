@@ -311,33 +311,26 @@ internal fun ToolPanelHost.buildTextStyleToolUi(body: LinearLayout, sel: CanvasL
             styleBoxyGridIconCard(cardStrike, cur.strikethrough)
         }
 
-        val row1 = LinearLayout(context).apply {
+        val styleRow = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-        }
-        val row2 = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            setPadding(0, dp(4), 0, dp(4))
         }
 
         fun makeBox(iconRes: Int, active: Boolean, onClick: () -> Unit): LinearLayout {
             return createBoxyGridIconCard(
                 iconRes = iconRes,
                 active = active,
-                forceDarkCardWhiteIcon = false,
-                iconSizeDp = 24,
+                forceDarkCardWhiteIcon = true,
+                iconSizeDp = 26,
                 onClick = onClick
             ).apply {
-                layoutParams = LinearLayout.LayoutParams(0, dp(58), 1f).apply {
-                    setMargins(dp(4), dp(3), dp(4), dp(3))
+                layoutParams = LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                    setMargins(dp(4), dp(2), dp(4), dp(2))
                 }
             }
         }
@@ -363,12 +356,11 @@ internal fun ToolPanelHost.buildTextStyleToolUi(body: LinearLayout, sel: CanvasL
             syncCards()
         }
 
-        row1.addView(cardBold)
-        row1.addView(cardItalic)
-        row2.addView(cardUnderline)
-        row2.addView(cardStrike)
-        left.addView(row1)
-        left.addView(row2)
+        styleRow.addView(cardBold)
+        styleRow.addView(cardItalic)
+        styleRow.addView(cardUnderline)
+        styleRow.addView(cardStrike)
+        left.addView(styleRow)
     }
     return true
 }

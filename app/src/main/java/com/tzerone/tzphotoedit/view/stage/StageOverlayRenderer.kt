@@ -374,8 +374,9 @@ internal class StageOverlayRenderer {
         invScale: Float,
         activeHandle: StageHandleHit = StageHandleHit.NONE,
         extraBoxPadPx: Float = 0f,
-        snappedAngleDeg: Float? = null
-    ) = drawSelectionOverlayImpl(canvas, layer, invScale, activeHandle, extraBoxPadPx, snappedAngleDeg)
+        snappedAngleDeg: Float? = null,
+        activeRadialWidget: com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE
+    ) = drawSelectionOverlayImpl(canvas, layer, invScale, activeHandle, extraBoxPadPx, snappedAngleDeg, activeRadialWidget)
     internal fun drawSnappedAnglePill(
         canvas: Canvas,
         cx: Float,

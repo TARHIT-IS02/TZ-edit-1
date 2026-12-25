@@ -445,7 +445,7 @@ internal fun CanvasStageView.onDrawImpl(canvas: Canvas) {
         val textExtraPad = 0f
         val singleRotBadge = if (dragMode == DragMode.ROTATE) singleRotateSnappedDeg else null
         when (toolMode) {
-            StageToolMode.NORMAL -> overlayRenderer.drawSelectionOverlay(canvas, selected, uiInvScale, activeSelectionHandle, textExtraPad, singleRotBadge)
+            StageToolMode.NORMAL -> overlayRenderer.drawSelectionOverlay(canvas, selected, uiInvScale, activeSelectionHandle, textExtraPad, singleRotBadge, activeRadialWidget)
             StageToolMode.SHADOW_OFFSET -> overlayRenderer.drawSelectionOverlay(canvas, selected, uiInvScale, activeSelectionHandle, textExtraPad, singleRotBadge)
             StageToolMode.PERSPECTIVE -> overlayRenderer.drawPerspectiveOverlay(canvas, selected, uiInvScale)
             StageToolMode.MASK -> overlayRenderer.drawMaskOverlay(canvas, selected, uiInvScale)

@@ -722,11 +722,18 @@ class CanvasStageView @JvmOverloads constructor(
     internal enum class DragMode {
         NONE, MOVE, RESIZE_CORNER, RESIZE_LEFT, RESIZE_RIGHT, RESIZE_TOP, RESIZE_BOTTOM, ROTATE,
         PAN, MOVE_GUIDE, MARQUEE, MOVE_ARTBOARD, RESIZE_ARTBOARD,
-        MULTI_RESIZE_CORNER, MULTI_ROTATE
+        MULTI_RESIZE_CORNER, MULTI_ROTATE, RADIAL_WIDGET
     }
 
     internal var dragMode = DragMode.NONE
     internal var activeSelectionHandle = LayerTransformMath.StageHandleHit.NONE
+    internal var activeRadialWidget = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE
+    internal var radialWidgetStartInstances = 8
+    internal var radialWidgetStartRadius = 140f
+    internal var radialWidgetStartAngleDeg = -90f
+    internal var radialWidgetStartSweepDeg = 360f
+    internal var radialWidgetStartEndDeg = 270f
+    internal var radialWidgetOrigLayer: com.tzerone.tzphotoedit.model.CanvasLayer? = null
     internal var emptyTapPending = false
     internal var dragSnapshotSent = false
     internal var dragSlopPassed = false

@@ -34,6 +34,10 @@ import com.tzerone.tzphotoedit.model.ReflectionConfig
 import com.tzerone.tzphotoedit.model.ShadowConfig
 import com.tzerone.tzphotoedit.model.ShapeLayer
 import com.tzerone.tzphotoedit.model.TextLayer
+import com.tzerone.tzphotoedit.engine.RadialRepeatMath
+import com.tzerone.tzphotoedit.engine.radialRepeatConfig
+import com.tzerone.tzphotoedit.engine.withRadialRepeat
+import com.tzerone.tzphotoedit.model.RadialRepeatConfig
 import com.tzerone.tzphotoedit.model.ThreeDConfig
 import com.tzerone.tzphotoedit.model.ThreeDShadowConfig
 import com.tzerone.tzphotoedit.model.ThreeDShadowPreset
@@ -242,6 +246,32 @@ object PixelLabRenderer {
     ) {
         val sc = RenderPools.scratch()
         val effRotation = overrideLayerRotations[layer.id] ?: layer.rotation
+        val radCfg = layer.radialRepeatConfig()
+        if (radCfg.isActive()) {
+            val baseItem = layer.withRadialRepeat(RadialRepeatConfig(enabled = false))
+                .copyBase(x = 0f, y = 0f, rotation = 0f)
+            canvas.save()
+            canvas.translate(layer.x, layer.y)
+            canvas.rotate(effRotation)
+            RadialRepeatMath.forEachInstance(radCfg) { _, ox, oy, itemRotDeg ->
+                canvas.save()
+                canvas.translate(ox, oy)
+                canvas.rotate(itemRotDeg)
+                renderLayer(
+                    context = context,
+                    canvas = canvas,
+                    layer = baseItem,
+                    overrideImageBitmaps = overrideImageBitmaps,
+                    overrideImageSizes = overrideImageSizes,
+                    overrideLayerRotations = emptyMap(),
+                    useLayerCache = useLayerCache,
+                    displayZoom = displayZoom
+                )
+                canvas.restore()
+            }
+            canvas.restore()
+            return
+        }
         val alphaFactor = (layer.opacity.coerceIn(0, 100) / 100f)
         val hasOverride = overrideImageBitmaps.containsKey(layer.id) || overrideImageSizes.containsKey(layer.id)
 
