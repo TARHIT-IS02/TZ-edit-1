@@ -150,7 +150,7 @@ internal fun ToolPanelHost.buildRotateCopyToolUi(body: LinearLayout, sel: Canvas
 
         // Radius slider
         radiusSliderRef[0] = addPixelLabSlider(
-            contentBox, "radius", 16, 600, cfg.normalizedRadius().roundToInt().coerceIn(16, 600), { "${it}px" }
+            contentBox, "radius", 0, 600, cfg.normalizedRadius().roundToInt().coerceIn(0, 600), { "${it}px" }
         ) { v ->
             applyCfg(cfg.copy(enabled = true, radius = v.toFloat()))
             syncStatus()

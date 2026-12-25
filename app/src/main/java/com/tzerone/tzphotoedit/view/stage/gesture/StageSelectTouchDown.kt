@@ -157,6 +157,7 @@ internal fun CanvasStageView.handleSelectActionDown(event: MotionEvent, px: Floa
             origLayerW = sel.width
             origLayerH = sel.height
             origRot = sel.rotation
+            radialWidgetStartRadius = sel.radialRepeatConfig().normalizedRadius()
             origFontSize = (sel as? TextLayer)?.fontSize ?: 0f
             origPadConfig = LayerTransformMath.getLayerPaddingConfig(sel)
             origBoxL = vb.left

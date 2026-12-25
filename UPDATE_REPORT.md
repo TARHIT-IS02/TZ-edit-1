@@ -1,3 +1,14 @@
+## Round 38 — Rotate Copy 0px Radius & Uniform Resize, Layers Active Color & Auto-Enable Sync — 2026-12-25 23:07:50 +06:00
+- **Rotate Copy Radius Down to `0px` (`EffectConfigs.kt`, `ProjectJsonHelpers.kt`, `RotateCopyTool.kt`, `RadialRepeatMath.kt`, `StageSelectTouchMove.kt`):**
+  - Lowered `RadialRepeatConfig.normalizedRadius()`, JSON loader clamp, slider range (`0..600`), and live canvas `RADIUS` drag clamp all the way down to `0f` (with clean snap-to-zero when `dist <= 12f`), allowing copies to converge smoothly to the exact center point.
+  - Enabled grabbing the radius handle cleanly even when `radius < 24f` (including exact `0px`).
+- **Rotate Copy Uniform Bounding-Box Resize (`StageSelectTouchDown.kt`, `StageSelectTouchMove.kt`):**
+  - Captured `radialWidgetStartRadius` on `RESIZE_CORNER` touch down and intercepted `DragMode.RESIZE_CORNER` for active Radial Repeat layers to uniformly scale `width`, `height`, and `radius` together around the fixed radial center — preserving original shape proportions and eliminating jitter/distortion.
+- **Layers Button Color Matches `"Select"` Text (`MainActivitySettingsAndTheme.kt`):**
+  - Replaced hardcoded `#1D85F7` on active `btnLayers` with `ThemeManager.accentPrimary(dark)` so it matches the `"Select"` header text (`btnLayersMultiSelect`) identically in both Dark and Light themes.
+- **Auto-Enable State & Label Guarantee (`ToolPanelShell.kt`):**
+  - In `addEnabledSection`, explicitly synced `sw.isChecked = true`, `label.text = "Enabled : "`, bold weight, primary text color, and full `contentBox` alpha immediately whenever `shouldAutoEnable` triggers on fresh tool open, while keeping `"Disabled : "` when toggled off.
+
 ## Round 37 — Radial Repeat Stability, Handle Spacing, Badge Removal & HUD Pill Symmetry — 2026-12-25 22:42:45 +06:00
 - **Zero-Jitter Bounding Box (`RadialRepeatMath.kt`):** Replaced per-instance rotated AABB union with a mathematically constant symmetric circular envelope (`radius + max(hw, hh)` when rotated radially, `radius + hypot(hw, hh)` otherwise), completely eliminating bounding-box shaking/wobbling when adjusting instance count, sweep angle, or dragging handles.
 - **First-Drag Handle Spacing & Responsiveness (`RadialRepeatMath.kt`, `SelectionAndHandleOverlays.kt`, `StageSelectTouchMove.kt`):**

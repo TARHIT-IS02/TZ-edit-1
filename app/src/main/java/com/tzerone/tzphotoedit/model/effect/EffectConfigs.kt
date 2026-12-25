@@ -612,7 +612,7 @@ data class RadialRepeatConfig(
 
     fun normalizedInstances(): Int = instances.coerceIn(2, 72)
 
-    fun normalizedRadius(): Float = radius.coerceIn(12f, 800f)
+    fun normalizedRadius(): Float = radius.coerceIn(0f, 800f)
 
     fun normalizedSweepDeg(): Float = sweepAngleDeg.coerceIn(15f, 360f)
 

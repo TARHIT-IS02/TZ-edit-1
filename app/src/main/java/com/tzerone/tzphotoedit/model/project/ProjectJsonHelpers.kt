@@ -803,7 +803,7 @@ internal fun jsonToRadialRepeat(obj: JSONObject?): RadialRepeatConfig {
     return RadialRepeatConfig(
         enabled = obj.optBoolean("en", false),
         instances = obj.optInt("n", 8).coerceIn(2, 72),
-        radius = obj.optDouble("rad", 140.0).toFloat().coerceIn(12f, 800f),
+        radius = obj.optDouble("rad", 140.0).toFloat().coerceIn(0f, 800f),
         sweepAngleDeg = obj.optDouble("swp", 360.0).toFloat().coerceIn(15f, 360f),
         startAngleDeg = obj.optDouble("st", -90.0).toFloat(),
         rotateItems = obj.optBoolean("rot", true),

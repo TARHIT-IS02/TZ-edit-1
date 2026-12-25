@@ -605,6 +605,12 @@ internal fun ToolPanelHost.addEnabledSection(
         }
     }
     if (shouldAutoEnable) {
+        sw.isChecked = true
+        label.text = "Enabled : "
+        label.typeface = Typeface.DEFAULT_BOLD
+        label.setTextColor(ThemeManager.textPrimary(d))
+        contentBox.visibility = View.VISIBLE
+        contentBox.alpha = 1f
         parent.post {
             if (sw.isChecked) {
                 onToggle(true)

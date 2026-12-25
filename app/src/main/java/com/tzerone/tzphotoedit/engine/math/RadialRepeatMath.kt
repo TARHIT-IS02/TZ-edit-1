@@ -205,6 +205,9 @@ object RadialRepeatMath {
         if (hypot(lx - wp.radiusX, ly - wp.radiusY) <= hitR) {
             return RadialWidgetHit.RADIUS
         }
+        if (wp.radius < 24f && hypot(lx - wp.cx, ly - wp.cy) <= hitR) {
+            return RadialWidgetHit.RADIUS
+        }
         val distToCenter = hypot(lx - wp.cx, ly - wp.cy)
         if (abs(distToCenter - wp.radius) <= max(14f * invScale, 10f)) {
             return RadialWidgetHit.RADIUS

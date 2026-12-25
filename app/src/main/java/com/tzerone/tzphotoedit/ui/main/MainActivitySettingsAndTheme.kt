@@ -214,7 +214,7 @@ internal fun MainActivity.syncLayersButtonUiImpl() {
     val drawerOpen = binding.layersDrawer.visibility == View.VISIBLE
     if (drawerOpen) {
         binding.btnLayers.background = GradientDrawable().apply {
-            setColor(Color.parseColor("#1D85F7"))
+            setColor(ThemeManager.accentPrimary(dark))
             cornerRadius = dp(12).toFloat()
         }
         binding.btnLayers.setColorFilter(Color.WHITE)

@@ -66,7 +66,7 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
             RadialWidgetHit.RADIUS -> {
                 val (lx, ly) = RadialRepeatMath.worldToLocal(baseLayer, px, py)
                 val dist = hypot(lx - curCfg.centerOffsetX, ly - curCfg.centerOffsetY)
-                curCfg.copy(radius = dist.coerceIn(16f, 800f))
+                curCfg.copy(radius = if (dist <= 12f) 0f else dist.coerceIn(0f, 800f))
             }
             RadialWidgetHit.SWEEP_START -> {
                 val (lx, ly) = RadialRepeatMath.worldToLocal(baseLayer, px, py)
@@ -600,6 +600,23 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
             onLayerTransform?.invoke(sel.copyBase(x = nx, y = ny))
         }
         DragMode.RESIZE_CORNER -> {
+            val radCornerCfg = sel.radialRepeatConfig()
+            if (radCornerCfg.isActive()) {
+                val (lx, ly) = projectToOriginLocal(px, py)
+                val cx = radCornerCfg.centerOffsetX
+                val cy = radCornerCfg.centerOffsetY
+                val origDist = hypot(origLocalX - cx, origLocalY - cy).coerceAtLeast(1f)
+                val curDist = hypot(lx - cx, ly - cy).coerceAtLeast(0.5f)
+                val uniformScale = (curDist / origDist).coerceIn(0.05f, 8f)
+                val nextW = (origLayerW * uniformScale).coerceAtLeast(8f)
+                val nextH = (origLayerH * uniformScale).coerceAtLeast(8f)
+                val nextR = (radialWidgetStartRadius * uniformScale).coerceIn(0f, 800f)
+                val scaledRad = sel.copyBase(x = origLayerX, y = origLayerY, width = nextW, height = nextH)
+                    .withRadialRepeat(radCornerCfg.copy(radius = nextR))
+                onLayerTransform?.invoke(scaledRad)
+                postInvalidateOnAnimation()
+                return true
+            }
             val (lx, ly) = projectToOriginLocal(px, py)
             val origBoxW = (origBoxR - origBoxL).coerceAtLeast(0.5f)
             val origBoxH = (origBoxB - origBoxT).coerceAtLeast(0.5f)
