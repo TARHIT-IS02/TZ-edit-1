@@ -173,10 +173,31 @@ internal fun ToolPanelHost.buildRotateCopyToolUi(body: LinearLayout, sel: Canvas
         }
 
         // Rotate items radially toggle
-        addToggleRow(contentBox, "Rotate copies radially", cfg.rotateItems) { checked ->
-            applyCfg(cfg.copy(rotateItems = checked))
-            syncStatus()
+        val rotToggleRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(dp(2), dp(6), dp(2), dp(4)) }
         }
+        val rotToggleLabel = TextView(context).apply {
+            text = "Rotate copies radially"
+            textSize = 12.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ThemeManager.textPrimary(d))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val rotSwitch = androidx.appcompat.widget.SwitchCompat(context).apply {
+            isChecked = cfg.rotateItems
+            setOnCheckedChangeListener { _, checked ->
+                applyCfg(cfg.copy(rotateItems = checked))
+                syncStatus()
+            }
+        }
+        rotToggleRow.addView(rotToggleLabel)
+        rotToggleRow.addView(rotSwitch)
+        contentBox.addView(rotToggleRow)
 
         // Compact utility actions: Full 360° | Release to Layers | Disable
         val actRow = LinearLayout(context).apply {
@@ -219,7 +240,7 @@ internal fun ToolPanelHost.buildRotateCopyToolUi(body: LinearLayout, sel: Canvas
         actRow.addView(makeActionBtn("Release", false) {
             val cur = getSelectedLayer() ?: originLayer
             val activeCfg = cur.radialRepeatConfig()
-            if (!activeCfg.isActive()) return@addView
+            if (!activeCfg.isActive()) return@makeActionBtn
             val proj = getProject()
             val ts = System.currentTimeMillis()
             val layerRotRad = cur.rotation * PI / 180.0

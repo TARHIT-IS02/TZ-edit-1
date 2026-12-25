@@ -52,7 +52,7 @@ internal fun CanvasStageView.handleSelectActionMove(event: MotionEvent, px: Floa
         if (!curCfg.isActive()) return true
         if (!dragSnapshotSent) {
             dragSnapshotSent = true
-            RenderCacheManager.isInteractiveDrag = true
+            RenderCacheManager.setInteractiveDrag(true)
         }
         val updatedCfg = when (activeRadialWidget) {
             RadialWidgetHit.INSTANCES -> {

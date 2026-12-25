@@ -15,7 +15,7 @@ internal fun CanvasStageView.handleSelectActionUp(event: MotionEvent): Boolean {
         dragMode = DragMode.NONE
         activeRadialWidget = com.tzerone.tzphotoedit.engine.RadialRepeatMath.RadialWidgetHit.NONE
         radialWidgetOrigLayer = null
-        RenderCacheManager.isInteractiveDrag = false
+        RenderCacheManager.setInteractiveDrag(false)
         if (dragSnapshotSent) {
             onTransformEnd?.invoke()
             dragSnapshotSent = false

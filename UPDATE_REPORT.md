@@ -1,3 +1,11 @@
+## Round 36 — GitHub Actions Build Error Fixes — 2026-12-25 22:19:00 +06:00
+- **Fixed all 5 Kotlin compilation errors reported in `job-logs.txt` (`:app:compileDebugKotlin`):**
+  1. `RotateCopyTool.kt:176`: Replaced unresolved `addToggleRow(...)` call with a native `LinearLayout` + `androidx.appcompat.widget.SwitchCompat` toggle row for `"Rotate copies radially"`.
+  2. `RotateCopyTool.kt:222`: Fixed invalid labeled return `return@addView` → `return@makeActionBtn` inside the `Release` button click handler.
+  3. `StageSelectTouchMove.kt:55`: Replaced private setter `RenderCacheManager.isInteractiveDrag = true` with public `RenderCacheManager.setInteractiveDrag(true)`.
+  4. `StageSelectTouchUp.kt:18`: Replaced private setter `RenderCacheManager.isInteractiveDrag = false` with public `RenderCacheManager.setInteractiveDrag(false)`.
+- Verified zero remaining occurrences of `isInteractiveDrag =`, `addToggleRow`, or `return@addView` across `app/src/`.
+
 ## Round 35 — Adobe Illustrator-Style Live Radial Repeat (Rotate Copy) — 2026-12-25 22:09:20 +06:00
 - **No-Group Single Live Object (`EffectConfigs.kt`, `LayerModels.kt`, `RadialRepeatMath.kt`):** Replaced the old Group-based copy workflow with a native `RadialRepeatConfig` stored directly on `ShapeLayer`, `TextLayer`, and `ImageLayer` (no `LayerGroup` created). Entire radial pattern stays inside **one single bounding box** and remains permanently editable.
 - **JSON Persistence (`ProjectJsonHelpers.kt`, `ProjectJsonSerializer.kt`, `ProjectJsonDeserializer.kt`):** Added `"radRep"` JSON serialization/deserialization so live Radial Repeat settings survive project save/reload.
